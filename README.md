@@ -1,8 +1,19 @@
-# prod-edge-security
+# oubliette
 
-Host-level defence for anything served through nginx. It slows abusive clients, bans repeat offenders with fail2ban, turns every ban into a permanent drop on every port, and tells you what happened.
+**Scanners check in. They don't check out.**
 
-It runs on a stock Linux host with nginx, fail2ban, iptables and python3. No agent and no external service. The same rules apply to an API, a web app or a static site: enable the ones that fit.
+An oubliette is a dungeon with one door, in the ceiling. This one sits in front of anything served through nginx: it slows abusive clients, bans repeat offenders with fail2ban, and turns every ban into a permanent drop on every port. Then it tells you what happened.
+
+- **Small.** Six ban rules, two scripts, plain regex. You can read all of it in fifteen minutes.
+- **Nothing to trust.** Stock nginx, fail2ban, iptables and python3. No agent, no cloud service, no telemetry.
+- **Keeps your network out of your repository.** Rules hold no addresses. Everything that identifies your hosts lives in files that are never committed.
+- **Fits any site.** An API, a web app or a static site: enable the rules that apply.
+
+| If you are | Start here |
+| --- | --- |
+| Running a service and want it protected today | [Install](#install) |
+| A security researcher | [For security researchers](#for-security-researchers) |
+| An AI agent, or someone operating a host through one | [AGENTS.md](AGENTS.md) |
 
 ## How it works
 
@@ -100,6 +111,36 @@ fail2ban-client status <rule>
 ```
 
 To post the digest to Slack every day, put `SLACK_WEBHOOK_URL=...` in `/etc/security-report.env` (mode 600) and enable `security-digest.timer`.
+
+## For backend engineers
+
+You do not need to be a security specialist to run this.
+
+- **Two things to set:** your login path in `nginx-auth-bruteforce.conf` and `nginx/security.conf`, and your own addresses in `/etc/security-exempt.list`. Everything else works as shipped.
+- **Check before you trust.** `fail2ban-regex <your access log> <filter>` shows exactly which past requests a rule would have counted. Run it for every rule you enable.
+- **Watch it for a day.** `security-digest --dry-run --since 24h -vv` prints who was refused, who was banned and why, without sending anything.
+- **Undo is one command.** `security-blocklist remove <address>` lifts a block. `systemctl disable --now security-blocklist` removes the firewall chain entirely.
+
+## For security researchers
+
+The detection logic is deliberately simple and fully visible. Each rule is one regular expression over the access log plus a count and a window, all in `fail2ban/`.
+
+What it is built to stop: commodity scanning, credential and secret file hunting, content discovery, online password guessing, and abuse of anonymous write endpoints.
+
+What gets past it, stated plainly:
+
+- **Address rotation.** Every counter is per source address. A sender with a pool starts from zero on each address.
+- **Patience.** Fewer than 5 scanner requests a day from one address is never counted.
+- **Staying off the signature.** Enumeration of ordinary paths is caught only by the flood rule, at 30 refusals in 10 minutes. Slower than that passes.
+- **Lying about the user agent.** The tool-name rule only catches clients that announce themselves.
+- **Successful requests.** Nothing that returns 2xx ever counts. Reconnaissance of public pages is invisible to every rule.
+- **The application layer.** There is no per-account or per-identifier throttling here. That belongs in the application.
+
+Contributions that are most useful: new scanner path and user agent signatures with a sample log line, evasions with a reproduction, and false positives with the request that caused them. Please replace real addresses with documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`) in anything you post.
+
+## For agents
+
+[AGENTS.md](AGENTS.md) lists which commands only read, which change the host, and which need a person to approve them first.
 
 ## Known limits
 
