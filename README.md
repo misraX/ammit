@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ammit.jpg" alt="ammit: a crocodile-headed guardian beside a scale that weighs a feather against a heart" width="100%">
+  <img src="assets/ammit.jpg" alt="ammit: a crocodile-headed guardian beside a scale that weighs a feather against a heart" width="640">
 </p>
 
 # ammit
