@@ -28,11 +28,18 @@ Exempt sources skip every check. The permanent blocklist is the firewall chain `
 
 ## System diagram
 
-Three systemd units, two commands and a handful of files. Nothing else runs.
+The blocking is done by the Linux kernel. Everything else only tells the kernel what to block.
 
 <p align="center">
-  <img src="assets/system.svg" alt="The systemd units, the commands and rules they run, and the files and firewall chain they keep. The digest reads the chain counters, the ban ledger and the access log." width="100%">
+  <img src="assets/system.svg" alt="The Linux kernel drops and refuses packets before any process sees them. In user space, ammit and fail2ban write the kernel rules, nginx answers 403 and 429, and systemd starts things. The lists, the ban ledger and the access log live on disk." width="100%">
 </p>
+
+| Layer | What does the work | Why it matters |
+| --- | --- | --- |
+| Kernel | netfilter, driven by iptables. Chain `AMMIT` drops on every port, fail2ban's chains refuse 80 and 443 | A blocked source costs almost nothing. Its packets are discarded before a socket opens, before TLS, before nginx or your app run |
+| User space | `ammit`, fail2ban, nginx | They decide. `ammit` and fail2ban write rules into the kernel, nginx answers 403 and 429 and writes the log |
+| systemd | Three units | Rebuilds the chain at boot and runs the digest once a day |
+| Disk | Plain files | The chain holds no state of its own. It is rebuilt from the files, so the files are what you back up |
 
 | Unit | Type | Does |
 | --- | --- | --- |
@@ -41,8 +48,6 @@ Three systemd units, two commands and a handful of files. Nothing else runs.
 | `ammit-digest.service` | oneshot | Runs `ammit-digest --hours 24` and posts the result |
 | `fail2ban.service` | yours, already installed | Reads the access log, applies the ban rules, calls the two ammit actions on a ban |
 | `nginx.service` | yours, already installed | Applies the denylist and rate limits, writes the access log |
-
-The firewall chain holds no state of its own. It is rebuilt from the files at boot, so the files are what you back up.
 
 ## Does it work?
 
