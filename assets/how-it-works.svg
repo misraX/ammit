@@ -42,25 +42,25 @@
 <path d="M351.0,381 L309,266" fill="none" stroke="#f0bf4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eg)"/>
 <path d="M461.0,381 L503,266" fill="none" stroke="#f0bf4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eg)"/>
 </g>
-<text x="115" y="227.0" text-anchor="middle" font-size="21" font-weight="600" fill="#6fcf8c">Traffic</text>
-<text x="309" y="216.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">1 · Blocklist</text>
+<text x="115" y="227.0" text-anchor="middle" font-size="20" font-weight="400" fill="#6fcf8c">Traffic</text>
+<text x="309" y="216.0" text-anchor="middle" font-size="20" font-weight="400" fill="#f0bf4a">1 · Blocklist</text>
 <text x="309" y="240.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">firewall</text>
-<text x="309" y="73.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">Dropped</text>
+<text x="309" y="73.0" text-anchor="middle" font-size="20" font-weight="400" fill="#e8604a">Dropped</text>
 <text x="309" y="97.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">every port</text>
-<text x="503" y="216.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">2 · Ban</text>
+<text x="503" y="216.0" text-anchor="middle" font-size="20" font-weight="400" fill="#f0bf4a">2 · Ban</text>
 <text x="503" y="240.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">firewall</text>
-<text x="503" y="73.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">Refused</text>
+<text x="503" y="73.0" text-anchor="middle" font-size="20" font-weight="400" fill="#e8604a">Refused</text>
 <text x="503" y="97.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">80 and 443</text>
-<text x="697" y="216.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">3 · Denylist</text>
+<text x="697" y="216.0" text-anchor="middle" font-size="20" font-weight="400" fill="#f0bf4a">3 · Denylist</text>
 <text x="697" y="240.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">nginx</text>
-<text x="697" y="84.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">403</text>
-<text x="891" y="216.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">4 · Rate limit</text>
+<text x="697" y="84.0" text-anchor="middle" font-size="20" font-weight="400" fill="#e8604a">403</text>
+<text x="891" y="216.0" text-anchor="middle" font-size="20" font-weight="400" fill="#f0bf4a">4 · Rate limit</text>
 <text x="891" y="240.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">nginx</text>
-<text x="891" y="84.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">429</text>
-<text x="1085" y="227.0" text-anchor="middle" font-size="21" font-weight="600" fill="#6fcf8c">Your app</text>
-<text x="794.0" y="418.0" text-anchor="middle" font-size="21" font-weight="600" fill="#8fb8d8">Access log</text>
+<text x="891" y="84.0" text-anchor="middle" font-size="20" font-weight="400" fill="#e8604a">429</text>
+<text x="1085" y="227.0" text-anchor="middle" font-size="20" font-weight="400" fill="#6fcf8c">Your app</text>
+<text x="794.0" y="418.0" text-anchor="middle" font-size="20" font-weight="400" fill="#8fb8d8">Access log</text>
 <text x="794.0" y="442.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">what nginx refused</text>
-<text x="406.0" y="418.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">Ban rules</text>
+<text x="406.0" y="418.0" text-anchor="middle" font-size="20" font-weight="400" fill="#f0bf4a">Ban rules</text>
 <text x="406.0" y="442.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">regex · count · window</text>
 <text x="287" y="330" text-anchor="end" font-size="16" fill="#f0bf4a">block, for good</text>
 <text x="525" y="330" text-anchor="start" font-size="16" fill="#f0bf4a">ban, 1 to 24 hours</text>
