@@ -14,7 +14,7 @@ ammit does the same to traffic. It sits in front of anything served through ngin
 - **Nothing to trust.** Stock nginx, fail2ban, iptables and python3. No agent, no cloud service, no telemetry.
 - **Your network stays out of your repository.** Rules hold no addresses. Those live in files on the host that are never committed.
 
-**Contents:** [How it works](#how-it-works) · [System diagram](#system-diagram) · [Does it work?](#does-it-work) · [Install](#install) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
+**Contents:** [How it works](#how-it-works) · [System diagram](#system-diagram) · [Does it work?](#does-it-work) · [What it replaces](#what-it-replaces) · [Install](#install) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
 
 ## How it works
 
@@ -60,6 +60,28 @@ Six days on two production hosts behind nginx, one serving an API and one servin
 A password-guessing run of 86 to 118 refused logins an hour fell to between 0 and 4. No login succeeded.
 
 It is one deployment, not a benchmark. The full numbers, what the first rules missed and which rules were added because of it are in [docs/field-data.md](docs/field-data.md).
+
+## What it replaces
+
+ammit costs nothing to license and runs on software the host already has. It takes over the cheap, high-volume part of what paid edge security does. It is not a web application firewall.
+
+| Job | ammit | You still need |
+| --- | --- | --- |
+| Blocking scanners and secret-file hunters | Yes, and for good | Nothing |
+| Blocking tools that announce themselves | Yes | Nothing |
+| Locking out password guessing by address | Yes | Per-account limits in your application |
+| Rate limiting login and write endpoints | Yes, per address | Nothing for a single host |
+| A daily report of who was refused and blocked | Yes | Nothing |
+| A permanent blocklist across every port | Yes | Nothing |
+| Inspecting request bodies for injection or exploit payloads | No | A web application firewall |
+| Absorbing a volumetric flood | No | A CDN or your provider's DDoS protection |
+| Catching an attacker spread over many addresses | No | Bot management or reputation feeds |
+| Signatures that update themselves | No | A managed rule set |
+| Satisfying an audit that asks for a WAF | No | A WAF |
+
+**On its own** it suits a small team with a few hosts that are open to the internet and currently have nothing in front of them.
+
+**Beside a WAF or CDN** it removes the background noise at the host, so the paid layer sees less traffic and the access log shows what matters.
 
 ## Install
 
