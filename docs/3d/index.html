@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ammit · field data in 3D</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0a07; overflow: hidden; color: #fbf3dc;
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  canvas { display: block; }
+  .hud { position: fixed; pointer-events: none; }
+  #title { top: 18px; left: 22px; font-size: 20px; color: #f0bf4a; }
+  #title small { display: block; font-size: 13px; color: #cdb98a; margin-top: 4px; }
+  #clock { top: 18px; right: 22px; font-size: 20px; text-align: right; }
+  #legend { bottom: 18px; left: 22px; font-size: 13px; line-height: 1.7; color: #cdb98a; }
+  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; }
+  #controls { position: fixed; bottom: 16px; right: 22px; display: flex; gap: 10px; align-items: center; font-size: 13px; color: #cdb98a; }
+  #controls button { background: #1f1810; color: #f0bf4a; border: 1px solid #f0bf4a; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
+  #controls input { width: 260px; accent-color: #f0bf4a; }
+  #tip { position: fixed; display: none; background: #1f1810; border: 1px solid #f0bf4a; border-radius: 6px; padding: 7px 10px;
+    font-size: 13px; line-height: 1.5; pointer-events: none; }
+  body.frame #controls, body.frame #legend div:last-child { display: none; }
+  body.frame #legend { font-size: 11px; line-height: 1.5; bottom: 10px; }
+  body.frame #title { font-size: 17px; } body.frame #title small { font-size: 11px; } body.frame #clock { font-size: 17px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="title" class="hud">ammit · five days on two hosts<small>Each pillar is one source. Yellow while probing, red once blocked.</small></div>
+<div id="clock" class="hud"></div>
+<div id="legend" class="hud">
+  <div><i style="background:#f0bf4a"></i>probing, not blocked yet: its requests still reach nginx</div>
+  <div><i style="background:#e8473a"></i>blocked: its packets stop at the AMMIT chain</div>
+  <div><i style="background:#6fcf8c"></i>your app</div>
+  <div>Totals are real. Growth between a block and the end is drawn evenly.</div>
+</div>
+<div id="controls"><button id="play">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0"><span>drag to orbit · scroll to zoom</span></div>
+<div id="tip"></div>
+<script src="data.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const D = window.AMMIT_DATA, q = new URLSearchParams(location.search);
+const FRAME = q.has('frame') ? +q.get('frame') : null, N = +(q.get('n') || 60), LOOP = 14;
+if (FRAME !== null) document.body.classList.add('frame');
+const GOLD = 0xf0bf4a, RED = 0xe8473a, HAND = 0xff5fa2, DOT = 0xffb199, GREEN = 0x6fcf8c, R_SRC = 9, R_SHIELD = 3.1;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(FRAME !== null ? 1 : Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0a07);
+scene.fog = new THREE.Fog(0x0d0a07, 45, 95);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 200);
+scene.add(new THREE.AmbientLight(0xfff0d0, 0.55));
+const sun = new THREE.DirectionalLight(0xffe2a8, 1.5); sun.position.set(10, 22, 12); scene.add(sun);
+const grid = new THREE.GridHelper(120, 60, 0x4a3a16, 0x231b0c); grid.position.y = -0.01; scene.add(grid);
+
+function sprite(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const t = new THREE.CanvasTexture(c);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false }));
+  s.scale.set(w / 36, h / 36, 1);
+  return { s, c, t };
+}
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const pillars = [], hosts = [];
+D.hosts.forEach((h, hi) => {
+  const g = new THREE.Group(); g.position.x = hi ? 12.5 : -12.5; scene.add(g);
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
+    new THREE.MeshStandardMaterial({ color: GREEN, emissive: GREEN, emissiveIntensity: 0.55, flatShading: true }));
+  core.position.y = 1.6; g.add(core);
+  const shield = new THREE.Mesh(new THREE.SphereGeometry(R_SHIELD, 28, 14),
+    new THREE.MeshBasicMaterial({ color: GOLD, wireframe: true, transparent: true, opacity: 0.22 }));
+  shield.position.y = 1.6; g.add(shield);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(R_SRC - 0.04, R_SRC + 0.04, 120),
+    new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; g.add(ring);
+  const label = sprite(520, 150); label.s.position.set(0, 8.4, 0); g.add(label.s);
+  const host = { h, core, shield, label, items: [] };
+  h.sources.forEach((s, i) => {
+    const a = i / h.sources.length * Math.PI * 2, dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    const col = GOLD;
+    const geo = new THREE.BoxGeometry(0.55, 1, 0.55); geo.translate(0, 0.5, 0);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.25 }));
+    mesh.position.copy(dir).multiplyScalar(R_SRC); mesh.userData = { s, host: h.name };
+    g.add(mesh); pillars.push(mesh);
+    const dots = [], k = Math.max(2, s.packets ? 1 + Math.round(Math.log10(1 + s.packets) * 1.6) : 0);
+    for (let j = 0; j < k; j++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: DOT }));
+      g.add(d); dots.push(d);
+    }
+    host.items.push({ s, i, dir, mesh, dots });
+  });
+  hosts.push(host);
+});
+
+const clock = document.getElementById('clock');
+function update(tl, real) {
+  const span = D.end - D.start;
+  clock.textContent = new Date(tl * 1000).toUTCString().slice(5, 22) + ' UTC';
+  for (const host of hosts) {
+    let blocked = 0, dropped = 0;
+    for (const it of host.items) {
+      const s = it.s, on = tl >= s.t, frac = on ? Math.min(1, (tl - s.t) / Math.max(1, D.end - s.t)) : 0;
+      const p = s.packets * (s.t <= D.start ? (tl - D.start) / span : frac);
+      const hgt = 0.35 + Math.log10(1 + p) * 1.5;
+      it.mesh.scale.y = hgt; it.mesh.material.color.setHex(on ? RED : GOLD); it.mesh.material.emissive.setHex(on ? RED : GOLD);
+      if (on) { blocked++; dropped += p; }
+      it.dots.forEach((d, j) => {
+        d.visible = on ? p >= 1 : j < 2; d.material.color.setHex(on ? DOT : GOLD);
+        const ph = (real * 0.45 + j / it.dots.length + it.i * 0.37) % 1;
+        const r = R_SRC - 0.4 - (R_SRC - 0.4 - (on ? R_SHIELD : 1.0)) * ph;
+        d.position.set(it.dir.x * r, hgt + (1.6 - hgt) * ph, it.dir.z * r);
+        d.scale.setScalar(ph > 0.86 ? (1 - ph) / 0.14 : 1);
+      });
+    }
+    host.core.rotation.y = real * 0.6; host.shield.rotation.y = -real * 0.15;
+    const x = host.label.c.getContext('2d'); x.clearRect(0, 0, 520, 150); x.textAlign = 'center';
+    x.fillStyle = '#f0bf4a'; x.font = '40px -apple-system, Helvetica, Arial, sans-serif'; x.fillText(host.h.name, 260, 44);
+    x.fillStyle = '#fbf3dc'; x.font = '30px -apple-system, Helvetica, Arial, sans-serif';
+    x.fillText(blocked + ' sources blocked', 260, 90); x.fillText(fmt(dropped) + ' packets dropped', 260, 132);
+    host.label.t.needsUpdate = true;
+  }
+}
+function orbit(real) {
+  const a = Math.PI / 2 + Math.sin(real / LOOP * Math.PI * 2) * 0.6;
+  camera.position.set(Math.cos(a) * 38, 17, Math.sin(a) * 38); camera.lookAt(0, 6, 0);
+}
+
+if (FRAME !== null) {
+  const f = FRAME / N, real = f * LOOP;
+  update(D.start + (D.end - D.start) * Math.min(1, f / 0.9), real); orbit(real);
+  renderer.render(scene, camera); document.title = 'ready';
+} else {
+  const controls = new OrbitControls(camera, renderer.domElement);
+  orbit(0); controls.target.set(0, 2.5, 0); controls.autoRotate = true; controls.autoRotateSpeed = 0.9; controls.enableDamping = true;
+  const scrub = document.getElementById('scrub'), play = document.getElementById('play'), tip = document.getElementById('tip');
+  let playing = true, f = 0, last = performance.now();
+  play.onclick = () => { playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; };
+  scrub.oninput = () => { f = scrub.value / 1000; };
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  addEventListener('pointermove', e => {
+    mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+    const hit = ray.intersectObjects(pillars.filter(p => p.visible))[0];
+    if (!hit) { tip.style.display = 'none'; return; }
+    const { s, host } = hit.object.userData;
+    tip.innerHTML = `${host} · ${s.id}<br>${s.rule === 'manual' ? 'blocked by hand' : 'blocked by ' + s.rule}<br>` +
+      `blocked ${new Date(s.t * 1000).toUTCString().slice(5, 22)} UTC<br>${fmt(s.packets)} packets dropped by the end`;
+    tip.style.display = 'block'; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px';
+  });
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  (function loop(now) {
+    const dt = (now - last) / 1000; last = now;
+    if (playing) { f = (f + dt / 22) % 1.12; scrub.value = Math.min(1, f) * 1000; }
+    update(D.start + (D.end - D.start) * Math.min(1, f), now / 1000); controls.update();
+    renderer.render(scene, camera); requestAnimationFrame(loop);
+  })(last);
+}
+</script>
+</body>
+</html>

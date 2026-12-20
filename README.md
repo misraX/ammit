@@ -63,6 +63,12 @@ Six days on two production hosts behind nginx, one serving an API and one servin
 | Scanner probes in the worst hour, after | 47 | 55 |
 | Real users or internal services banned | 0 | 0 |
 
+<p align="center">
+  <img src="assets/ammit-3d.gif" alt="A 3D replay of five days on the two hosts. Each pillar is one source: yellow while it probes, red once ammit blocks it, growing with the packets dropped at the firewall." width="100%">
+</p>
+
+The same five days, replayed. Each pillar is one source. It is yellow while it probes, turns red the moment ammit blocks it, and then grows with the packets the firewall drops from it. Open [docs/3d/index.html](docs/3d/index.html) in a browser to orbit, scrub the timeline and hover a pillar for its numbers. Addresses are replaced by numbers.
+
 A password-guessing run of 86 to 118 refused logins an hour fell to between 0 and 4. No login succeeded.
 
 It is one deployment, not a benchmark. The full numbers, what the first rules missed and which rules were added because of it are in [docs/field-data.md](docs/field-data.md).
