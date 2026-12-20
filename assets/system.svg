@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" width="1200" height="730" font-family="'Bradley Hand','Segoe Print','Comic Sans MS','Marker Felt',cursive" role="img" aria-label="ammit system diagram: the Linux kernel drops and refuses packets before any process sees them, user space programs write the kernel rules, and the state lives in files on disk">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 730" width="1200" height="730" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="ammit system diagram: the Linux kernel drops and refuses packets before any process sees them, user space programs write the kernel rules, and the state lives in files on disk">
 <title>ammit system diagram: the Linux kernel drops and refuses packets before any process sees them, user space programs write the kernel rules, and the state lives in files on disk</title>
-<defs><marker id="eg" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#e0b040" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sg" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#e0b040" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="er" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#e8604a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sr" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#e8604a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="em" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#a8956a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sm" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#a8956a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="eb" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#8fb8d8" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sb" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#8fb8d8" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="en" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#6fcf8c" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sn" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#6fcf8c" stroke-width="2.2" stroke-linecap="round"/></marker><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/></filter></defs>
-<rect x="3" y="3" width="1194" height="724" rx="22" fill="#15110c" stroke="#e0b040" stroke-opacity="0.45" stroke-width="2"/>
+<defs><marker id="eg" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#f0bf4a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sg" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#f0bf4a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="er" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#e8604a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sr" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#e8604a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="em" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#cdb98a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sm" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#cdb98a" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="eb" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#8fb8d8" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sb" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#8fb8d8" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="en" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#6fcf8c" stroke-width="2.2" stroke-linecap="round"/></marker><marker id="sn" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M11,1 L1,6 L11,11" fill="none" stroke="#6fcf8c" stroke-width="2.2" stroke-linecap="round"/></marker><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4.5"/></filter></defs>
+<rect x="3" y="3" width="1194" height="724" rx="22" fill="#15110c" stroke="#f0bf4a" stroke-opacity="0.45" stroke-width="2"/>
 <g filter="url(#rough)">
 <rect x="20" y="28" width="1160" height="212" rx="18" fill="#e8604a" fill-opacity="0.05" stroke="#e8604a" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="10 8"/>
-<rect x="20" y="268" width="1160" height="170" rx="18" fill="#e0b040" fill-opacity="0.05" stroke="#e0b040" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="10 8"/>
+<rect x="20" y="268" width="1160" height="170" rx="18" fill="#f0bf4a" fill-opacity="0.05" stroke="#f0bf4a" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="10 8"/>
 <rect x="250" y="528" width="740" height="124" rx="18" fill="#8fb8d8" fill-opacity="0.05" stroke="#8fb8d8" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="10 8"/>
 <rect x="45.0" y="82" width="170" height="80" rx="14" fill="#1f1810" stroke="#6fcf8c" stroke-width="2.6" opacity="1" transform="rotate(0 130 122.0)"/>
 <rect x="46.5" y="83.5" width="170" height="80" rx="14" fill="none" stroke="#6fcf8c" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 130 122.0)"/>
@@ -17,22 +17,22 @@
 <path d="M219,122 L254,122" fill="none" stroke="#6fcf8c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#en)"/>
 <path d="M484,122 L504,122" fill="none" stroke="#6fcf8c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#en)"/>
 <path d="M734,122 L764,122" fill="none" stroke="#6fcf8c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#en)"/>
-<rect x="35.0" y="322" width="190" height="80" rx="14" fill="#1f1810" stroke="#a8956a" stroke-width="2.6" opacity="1" transform="rotate(0 130 362.0)"/>
-<rect x="36.5" y="323.5" width="190" height="80" rx="14" fill="none" stroke="#a8956a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 130 362.0)"/>
-<rect x="260.0" y="322" width="220" height="80" rx="14" fill="#1f1810" stroke="#e0b040" stroke-width="2.6" opacity="1" transform="rotate(0 370 362.0)"/>
-<rect x="261.5" y="323.5" width="220" height="80" rx="14" fill="none" stroke="#e0b040" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 370 362.0)"/>
-<rect x="510.0" y="322" width="220" height="80" rx="14" fill="#1f1810" stroke="#e0b040" stroke-width="2.6" opacity="1" transform="rotate(0 620 362.0)"/>
-<rect x="511.5" y="323.5" width="220" height="80" rx="14" fill="none" stroke="#e0b040" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 620 362.0)"/>
-<rect x="770.0" y="322" width="200" height="80" rx="14" fill="#1f1810" stroke="#e0b040" stroke-width="2.6" opacity="1" transform="rotate(0 870 362.0)"/>
-<rect x="771.5" y="323.5" width="200" height="80" rx="14" fill="none" stroke="#e0b040" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 870 362.0)"/>
+<rect x="35.0" y="322" width="190" height="80" rx="14" fill="#1f1810" stroke="#cdb98a" stroke-width="2.6" opacity="1" transform="rotate(0 130 362.0)"/>
+<rect x="36.5" y="323.5" width="190" height="80" rx="14" fill="none" stroke="#cdb98a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 130 362.0)"/>
+<rect x="260.0" y="322" width="220" height="80" rx="14" fill="#1f1810" stroke="#f0bf4a" stroke-width="2.6" opacity="1" transform="rotate(0 370 362.0)"/>
+<rect x="261.5" y="323.5" width="220" height="80" rx="14" fill="none" stroke="#f0bf4a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 370 362.0)"/>
+<rect x="510.0" y="322" width="220" height="80" rx="14" fill="#1f1810" stroke="#f0bf4a" stroke-width="2.6" opacity="1" transform="rotate(0 620 362.0)"/>
+<rect x="511.5" y="323.5" width="220" height="80" rx="14" fill="none" stroke="#f0bf4a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 620 362.0)"/>
+<rect x="770.0" y="322" width="200" height="80" rx="14" fill="#1f1810" stroke="#f0bf4a" stroke-width="2.6" opacity="1" transform="rotate(0 870 362.0)"/>
+<rect x="771.5" y="323.5" width="200" height="80" rx="14" fill="none" stroke="#f0bf4a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 870 362.0)"/>
 <rect x="1010.0" y="322" width="160" height="80" rx="14" fill="#1f1810" stroke="#6fcf8c" stroke-width="2.6" opacity="1" transform="rotate(0 1090 362.0)"/>
 <rect x="1011.5" y="323.5" width="160" height="80" rx="14" fill="none" stroke="#6fcf8c" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 1090 362.0)"/>
 <path d="M870,166 L870,316" fill="none" stroke="#6fcf8c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#en)"/>
 <path d="M974,362 L1004,362" fill="none" stroke="#6fcf8c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#en)"/>
 <path d="M370,318 L370,168" fill="none" stroke="#e8604a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#er)"/>
 <path d="M620,318 L620,168" fill="none" stroke="#e8604a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#er)"/>
-<path d="M506,362 L486,362" fill="none" stroke="#e0b040" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eg)"/>
-<path d="M229,362 L254,362" fill="none" stroke="#a8956a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
+<path d="M506,362 L486,362" fill="none" stroke="#f0bf4a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eg)"/>
+<path d="M229,362 L254,362" fill="none" stroke="#cdb98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
 <rect x="260.0" y="562" width="220" height="72" rx="14" fill="#1f1810" stroke="#8fb8d8" stroke-width="2.6" opacity="1" transform="rotate(0 370 598.0)"/>
 <rect x="261.5" y="563.5" width="220" height="72" rx="14" fill="none" stroke="#8fb8d8" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 370 598.0)"/>
 <rect x="510.0" y="562" width="220" height="72" rx="14" fill="#1f1810" stroke="#8fb8d8" stroke-width="2.6" opacity="1" transform="rotate(0 620 598.0)"/>
@@ -43,48 +43,48 @@
 <path d="M620,406 L620,556" fill="none" stroke="#8fb8d8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eb)"/>
 <path d="M870,406 L870,556" fill="none" stroke="#8fb8d8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#eb)"/>
 <path d="M800,556 L680,408" fill="none" stroke="#8fb8d8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 7" marker-end="url(#eb)"/>
-<rect x="35.0" y="562" width="190" height="72" rx="14" fill="#1f1810" stroke="#e0b040" stroke-width="2.6" opacity="1" transform="rotate(0 130 598.0)"/>
-<rect x="36.5" y="563.5" width="190" height="72" rx="14" fill="none" stroke="#e0b040" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 130 598.0)"/>
-<path d="M130,406 L130,556" fill="none" stroke="#a8956a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
-<path d="M620,638 L620,688" fill="none" stroke="#a8956a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
-<path d="M870,638 L870,688" fill="none" stroke="#a8956a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
-<path d="M870,692 L130,692 L130,640" fill="none" stroke="#a8956a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
+<rect x="35.0" y="562" width="190" height="72" rx="14" fill="#1f1810" stroke="#f0bf4a" stroke-width="2.6" opacity="1" transform="rotate(0 130 598.0)"/>
+<rect x="36.5" y="563.5" width="190" height="72" rx="14" fill="none" stroke="#f0bf4a" stroke-width="2.6" opacity="0.55" transform="rotate(0.5 130 598.0)"/>
+<path d="M130,406 L130,556" fill="none" stroke="#cdb98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
+<path d="M620,638 L620,688" fill="none" stroke="#cdb98a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
+<path d="M870,638 L870,688" fill="none" stroke="#cdb98a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
+<path d="M870,692 L130,692 L130,640" fill="none" stroke="#cdb98a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#em)"/>
 </g>
 <text x="38" y="56" text-anchor="start" font-size="17" fill="#e8604a">LINUX KERNEL · netfilter, hooked in INPUT and DOCKER-USER</text>
-<text x="38" y="296" text-anchor="start" font-size="17" fill="#e0b040">USER SPACE</text>
+<text x="38" y="296" text-anchor="start" font-size="17" fill="#f0bf4a">USER SPACE</text>
 <text x="268" y="556" text-anchor="start" font-size="17" fill="#8fb8d8">ON DISK</text>
-<text x="130" y="118.0" text-anchor="middle" font-size="21" font-weight="700" fill="#6fcf8c">Packet in</text>
-<text x="130" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">any port</text>
-<text x="370" y="118.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e8604a">Chain AMMIT</text>
-<text x="370" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">drop, every port</text>
-<text x="620" y="118.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e8604a">Chains f2b-*</text>
-<text x="620" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">refuse 80 and 443</text>
-<text x="870" y="118.0" text-anchor="middle" font-size="21" font-weight="700" fill="#6fcf8c">Socket</text>
-<text x="870" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">accepted</text>
-<text x="430" y="212" text-anchor="middle" font-size="17" fill="#f3e6c4" font-style="italic">A dropped packet ends here: no socket, no TLS handshake, no process wakes up.</text>
-<text x="130" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#a8956a">systemd</text>
-<text x="130" y="381.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">boot · daily timer</text>
-<text x="370" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e0b040">ammit</text>
-<text x="370" y="381.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">add · remove · sync</text>
-<text x="620" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e0b040">fail2ban</text>
-<text x="620" y="381.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">ammit's ban rules</text>
-<text x="870" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e0b040">nginx</text>
-<text x="870" y="381.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">403 · 429</text>
-<text x="1090" y="369.0" text-anchor="middle" font-size="21" font-weight="700" fill="#6fcf8c">Your app</text>
-<text x="384" y="262" text-anchor="start" font-size="15" fill="#e8604a" font-style="italic">iptables: builds the chain</text>
-<text x="634" y="262" text-anchor="start" font-size="15" fill="#e8604a" font-style="italic">iptables: temporary ban</text>
-<text x="495.0" y="310" text-anchor="middle" font-size="15" fill="#e0b040" font-style="italic">on a ban</text>
-<text x="248.0" y="310" text-anchor="middle" font-size="15" fill="#a8956a" font-style="italic">at boot</text>
-<text x="370" y="594.0" text-anchor="middle" font-size="21" font-weight="700" fill="#8fb8d8">/etc/ammit</text>
-<text x="370" y="617.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">exempt list · blocklists</text>
-<text x="620" y="594.0" text-anchor="middle" font-size="21" font-weight="700" fill="#8fb8d8">Ban ledger</text>
-<text x="620" y="617.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">never rotated</text>
-<text x="870" y="605.0" text-anchor="middle" font-size="21" font-weight="700" fill="#8fb8d8">Access log</text>
-<text x="606" y="492" text-anchor="end" font-size="15" fill="#8fb8d8" font-style="italic">every ban</text>
-<text x="884" y="492" text-anchor="start" font-size="15" fill="#8fb8d8" font-style="italic">writes</text>
-<text x="770" y="478" text-anchor="start" font-size="15" fill="#8fb8d8" font-style="italic">reads</text>
-<text x="130" y="594.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e0b040">ammit-digest</text>
-<text x="130" y="617.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">terminal or Slack</text>
-<text x="144" y="492" text-anchor="start" font-size="15" fill="#a8956a" font-style="italic">daily</text>
-<text x="410" y="716" text-anchor="middle" font-size="15" fill="#a8956a" font-style="italic">the digest reads the log, the ledger and the kernel's packet counters</text>
+<text x="130" y="118.0" text-anchor="middle" font-size="21" font-weight="600" fill="#6fcf8c">Packet in</text>
+<text x="130" y="142.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">any port</text>
+<text x="370" y="118.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">Chain AMMIT</text>
+<text x="370" y="142.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">drop, every port</text>
+<text x="620" y="118.0" text-anchor="middle" font-size="21" font-weight="600" fill="#e8604a">Chains f2b-*</text>
+<text x="620" y="142.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">refuse 80 and 443</text>
+<text x="870" y="118.0" text-anchor="middle" font-size="21" font-weight="600" fill="#6fcf8c">Socket</text>
+<text x="870" y="142.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">accepted</text>
+<text x="430" y="212" text-anchor="middle" font-size="17" fill="#fbf3dc">A dropped packet ends here: no socket, no TLS handshake, no process wakes up.</text>
+<text x="130" y="358.0" text-anchor="middle" font-size="21" font-weight="600" fill="#cdb98a">systemd</text>
+<text x="130" y="382.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">boot · daily timer</text>
+<text x="370" y="358.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">ammit</text>
+<text x="370" y="382.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">add · remove · sync</text>
+<text x="620" y="358.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">fail2ban</text>
+<text x="620" y="382.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">ammit's ban rules</text>
+<text x="870" y="358.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">nginx</text>
+<text x="870" y="382.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">403 · 429</text>
+<text x="1090" y="369.0" text-anchor="middle" font-size="21" font-weight="600" fill="#6fcf8c">Your app</text>
+<text x="384" y="262" text-anchor="start" font-size="15.5" fill="#e8604a">iptables: builds the chain</text>
+<text x="634" y="262" text-anchor="start" font-size="15.5" fill="#e8604a">iptables: temporary ban</text>
+<text x="495.0" y="310" text-anchor="middle" font-size="15" fill="#f0bf4a">on a ban</text>
+<text x="248.0" y="310" text-anchor="middle" font-size="15" fill="#cdb98a">at boot</text>
+<text x="370" y="594.0" text-anchor="middle" font-size="21" font-weight="600" fill="#8fb8d8">/etc/ammit</text>
+<text x="370" y="618.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">exempt list · blocklists</text>
+<text x="620" y="594.0" text-anchor="middle" font-size="21" font-weight="600" fill="#8fb8d8">Ban ledger</text>
+<text x="620" y="618.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">never rotated</text>
+<text x="870" y="605.0" text-anchor="middle" font-size="21" font-weight="600" fill="#8fb8d8">Access log</text>
+<text x="606" y="492" text-anchor="end" font-size="15" fill="#8fb8d8">every ban</text>
+<text x="884" y="492" text-anchor="start" font-size="15" fill="#8fb8d8">writes</text>
+<text x="770" y="478" text-anchor="start" font-size="15" fill="#8fb8d8">reads</text>
+<text x="130" y="594.0" text-anchor="middle" font-size="21" font-weight="600" fill="#f0bf4a">ammit-digest</text>
+<text x="130" y="618.0" text-anchor="middle" font-size="15.5" fill="#fbf3dc">terminal or Slack</text>
+<text x="144" y="492" text-anchor="start" font-size="15" fill="#cdb98a">daily</text>
+<text x="410" y="716" text-anchor="middle" font-size="15" fill="#cdb98a">the digest reads the log, the ledger and the kernel's packet counters</text>
 </svg>
