@@ -61,7 +61,7 @@
 <text x="620" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">refuse 80 and 443</text>
 <text x="870" y="118.0" text-anchor="middle" font-size="21" font-weight="700" fill="#6fcf8c">Socket</text>
 <text x="870" y="141.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">accepted</text>
-<text x="600" y="212" text-anchor="middle" font-size="17" fill="#f3e6c4" font-style="italic">A dropped packet ends here: no socket, no TLS handshake, no process wakes up.</text>
+<text x="430" y="212" text-anchor="middle" font-size="17" fill="#f3e6c4" font-style="italic">A dropped packet ends here: no socket, no TLS handshake, no process wakes up.</text>
 <text x="130" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#a8956a">systemd</text>
 <text x="130" y="381.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">boot · daily timer</text>
 <text x="370" y="358.0" text-anchor="middle" font-size="21" font-weight="700" fill="#e0b040">ammit</text>
@@ -73,8 +73,8 @@
 <text x="1090" y="369.0" text-anchor="middle" font-size="21" font-weight="700" fill="#6fcf8c">Your app</text>
 <text x="384" y="262" text-anchor="start" font-size="15" fill="#e8604a" font-style="italic">iptables: builds the chain</text>
 <text x="634" y="262" text-anchor="start" font-size="15" fill="#e8604a" font-style="italic">iptables: temporary ban</text>
-<text x="495.0" y="350" text-anchor="middle" font-size="15" fill="#e0b040" font-style="italic">ban</text>
-<text x="248.0" y="350" text-anchor="middle" font-size="15" fill="#a8956a" font-style="italic">at boot</text>
+<text x="495.0" y="310" text-anchor="middle" font-size="15" fill="#e0b040" font-style="italic">on a ban</text>
+<text x="248.0" y="310" text-anchor="middle" font-size="15" fill="#a8956a" font-style="italic">at boot</text>
 <text x="370" y="594.0" text-anchor="middle" font-size="21" font-weight="700" fill="#8fb8d8">/etc/ammit</text>
 <text x="370" y="617.0" text-anchor="middle" font-size="15" fill="#f3e6c4" opacity="0.8">exempt list · blocklists</text>
 <text x="620" y="594.0" text-anchor="middle" font-size="21" font-weight="700" fill="#8fb8d8">Ban ledger</text>
