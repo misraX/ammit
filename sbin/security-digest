@@ -1,0 +1,447 @@
+#!/usr/bin/env python3
+"""Security digest for an nginx host: summarises the last N hours and posts to Slack.
+
+Reads nginx access logs and the fail2ban log. Standard library only.
+
+  security-digest --dry-run            print the message, send nothing
+  security-digest --hours 24           post the last 24 hours to Slack
+  security-digest --since 30m          last 30 minutes (units: s, m, h, d, w), or --since all
+  security-digest --from "2026-12-13 15:00" --to "2026-12-14 03:00"   exact window, UTC
+  security-digest --bans               print the permanent ban ledger, send nothing
+  security-digest --blocked            print the firewall blocklist with dropped-packet counts
+
+Verbosity (works with or without --dry-run):
+  (none)  totals, new bans, top 5 addresses per category, top 5 server errors
+  -v      top 15 per category, each with its most-hit path and user agent
+  -vv     adds exact status codes, an hour-by-hour timeline, most-targeted auth paths
+  -vvv    adds a drill-down per offending address: first/last seen, status mix, paths, agents
+  -vvvv   adds the last raw log lines per offender, fail2ban jail settings and raw ban log
+
+The Slack webhook URL is read from /etc/security-report.env (SLACK_WEBHOOK_URL=...),
+a root-only file. It is never printed.
+"""
+import argparse
+import collections
+import csv
+import datetime as dt
+import glob
+import gzip
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import urllib.request
+
+ENV_FILE = "/etc/security-report.env"
+ACCESS_LOGS = "/var/log/nginx/access.log*"
+F2B_LOGS = "/var/log/fail2ban.log*"
+LEDGER = "/var/log/fail2ban-bans.csv"
+BLOCKLIST = "/etc/security-blocklist.conf"
+BLOCKLIST_AUTO = "/etc/security-blocklist-auto.conf"
+EXEMPT_CONF = "/etc/nginx/security-exempt.map"
+DIGEST_CONF = "/etc/security-digest.conf"
+SLACK_MAX = 38000
+
+LINE = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) \S+ "[^"]*" "([^"]*)"')
+def setting(key, default):
+    """Optional KEY=value overrides from /etc/security-digest.conf."""
+    try:
+        with open(DIGEST_CONF) as fh:
+            for line in fh:
+                name, sep, value = line.strip().partition("=")
+                if sep and name.strip() == key and not line.lstrip().startswith("#"):
+                    return value.strip()
+    except OSError:
+        pass
+    return default
+
+
+# Which request paths count as a login attempt. Override with AUTH_PATH=<regex>.
+AUTH_PATH = re.compile(setting("AUTH_PATH", r"^/(?:api/)?(?:v\d+/)?(?:[\w-]+/)?(?:auth|login|signin|token|otp)(?:/|$)"))
+SCAN_PATH = re.compile(
+    r"\.php|\.aspx?|\.jsp|\.cgi|\.env|\.git|/wp-admin|/wp-login|/wp-content|/phpmyadmin|/cgi-bin|/etc/passwd",
+    re.I,
+)
+F2B_EVENT = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ .*\[([\w-]+)\] (Ban|Unban|Found) (\S+)")
+EXEMPT = re.compile(r"^\s*([0-9.]+)(?:/\d+)?\s+1;\s*(?:#\s*(.*))?$")
+
+
+class Addr:
+    __slots__ = ("n", "first", "last", "status", "paths", "agents", "tail")
+
+    def __init__(self, keep_tail):
+        self.n = 0
+        self.first = None
+        self.last = None
+        self.status = collections.Counter()
+        self.paths = collections.Counter()
+        self.agents = collections.Counter()
+        self.tail = collections.deque(maxlen=8) if keep_tail else None
+
+
+def load_exempt():
+    labels = {}
+    try:
+        with open(EXEMPT_CONF) as fh:
+            for line in fh:
+                m = EXEMPT.match(line)
+                if m and "/8" not in line and "/10" not in line:
+                    labels[m.group(1)] = (m.group(2) or "exempt").split(" (")[0].strip()
+    except OSError:
+        pass
+    return labels
+
+
+def open_log(path):
+    return gzip.open(path, "rt", errors="replace") if path.endswith(".gz") else open(path, errors="replace")
+
+
+def log_files(pattern, start):
+    """Current and rotated files that can hold lines newer than start, oldest first."""
+    found = []
+    for path in glob.glob(pattern):
+        try:
+            mtime = os.path.getmtime(path)
+        except OSError:
+            continue
+        if mtime >= start.timestamp():
+            found.append((mtime, path))
+    return [p for _, p in sorted(found)]
+
+
+def firewall_blocks():
+    """Addresses dropped by the host firewall (SECBLOCK chain): (address, packets, bytes, note)."""
+    notes = {}
+    for path in (BLOCKLIST, BLOCKLIST_AUTO):
+        try:
+            with open(path) as fh:
+                for line in fh:
+                    addr, _, note = line.partition("#")
+                    if addr.strip():
+                        notes[addr.split()[0]] = note.strip()
+        except OSError:
+            pass
+    rows = []
+    for line in run(["iptables", "-L", "SECBLOCK", "-n", "-v", "-x"]).splitlines():
+        f = line.split()
+        if len(f) >= 8 and f[2] == "DROP":
+            rows.append((f[7], int(f[0]), int(f[1]), notes.get(f[7], "")))
+    return rows
+
+
+def show_blocked():
+    rows = firewall_blocks()
+    since = run(["systemctl", "show", "security-blocklist", "-p", "ActiveEnterTimestamp", "--value"]).strip()
+    print(f"Firewall blocklist: {socket.gethostname()}, {len(rows)} address(es), counting since {since or 'unknown'}")
+    if not rows:
+        print("  none (is security-blocklist.service running?)")
+        return 0
+    print(f"{'address':<20} {'packets dropped':>16} {'bytes':>10}  note")
+    for addr, pkts, size, note in rows:
+        print(f"{addr:<20} {pkts:>16} {size:>10}  {note}")
+    print(f"\nManual entries: {BLOCKLIST}. Scanner bans are added automatically to {BLOCKLIST_AUTO}.")
+    print("Add or lift one without a restart: security-blocklist add <address> <note> | security-blocklist remove <address>")
+    return 0
+
+
+def show_bans():
+    """Print the ban ledger, which is never rotated."""
+    try:
+        with open(LEDGER, newline="") as fh:
+            rows = [r for r in csv.reader(fh) if len(r) >= 3 and not r[0].startswith("time")]
+    except OSError:
+        print(f"no ledger at {LEDGER}", file=sys.stderr)
+        return 2
+    exempt = load_exempt()
+    per_ip = collections.Counter(r[2] for r in rows)
+    print(f"Ban ledger: {socket.gethostname()}, {len(rows)} ban(s), {len(per_ip)} address(es)")
+    print(f"{'time (UTC)':<21} {'jail':<24} {'address':<40} {'ban':>8}  failures")
+    for r in rows:
+        r = r + ["", ""]
+        secs = int(r[3]) if r[3].isdigit() else 0
+        length = f"{secs // 3600}h" if secs >= 3600 else (f"{secs // 60}m" if secs else "?")
+        ip = f"{r[2]} ({exempt[r[2]]})" if r[2] in exempt else r[2]
+        print(f"{r[0]:<21} {r[1]:<24} {ip:<40} {length:>8}  {r[4]}")
+    repeat = [(ip, n) for ip, n in per_ip.most_common() if n > 1]
+    if repeat:
+        print("\nBanned more than once:")
+        for ip, n in repeat:
+            print(f"  {n:>4}  {ip}")
+    return 0
+
+
+def run(cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return ""
+
+
+def block(title, rows):
+    return [f"*{title}*", "```"] + (rows or ["  none"]) + ["```"]
+
+
+def build(start, end, label, v):
+    now = dt.datetime.now(dt.timezone.utc)
+    by_minute = (end - start) <= dt.timedelta(hours=3)
+    first_seen = None
+    exempt = load_exempt()
+    topn = 5 if v == 0 else 15
+
+    def tag(ip):
+        return f"{ip} ({exempt[ip]})" if ip in exempt else ip
+
+    addrs = {}
+    total = 0
+    codes = collections.Counter()
+    auth_fail = collections.Counter()
+    limited = collections.Counter()
+    scanners = collections.Counter()
+    err5 = collections.Counter()
+    auth_paths = collections.Counter()
+    hourly = collections.defaultdict(lambda: [0, 0, 0, 0, 0])  # req, refused, 429, scan, 5xx
+    auth_ok = 0
+
+    for path in log_files(ACCESS_LOGS, start):
+        with open_log(path) as fh:
+            for line in fh:
+                m = LINE.match(line)
+                if not m:
+                    continue
+                ip, ts, req, status, agent = m.groups()
+                try:
+                    when = dt.datetime.strptime(ts, "%d/%b/%Y:%H:%M:%S %z")
+                except ValueError:
+                    continue
+                if when < start or when > end:
+                    continue
+                if first_seen is None or when < first_seen:
+                    first_seen = when
+                parts = req.split(" ")
+                method = parts[0] if parts else "-"
+                uri = parts[1].split("?")[0][:70] if len(parts) > 1 else "-"
+                total += 1
+                codes[status] += 1
+                a = addrs.get(ip)
+                if a is None:
+                    a = addrs[ip] = Addr(v >= 4)
+                a.n += 1
+                a.first = a.first or when
+                a.last = when
+                a.status[status] += 1
+                a.paths[f"{method} {uri}"] += 1
+                a.agents[agent[:70] or "-"] += 1
+                if a.tail is not None:
+                    a.tail.append(f"{when:%d %H:%M:%S} {status} {method} {uri}")
+                h = hourly[when.strftime("%d %b %H:%M" if by_minute else "%d %b %H:00")]
+                h[0] += 1
+                is_auth_post = method == "POST" and AUTH_PATH.match(uri)
+                if status == "429":
+                    limited[ip] += 1
+                    h[2] += 1
+                if is_auth_post and status in ("401", "403"):
+                    auth_fail[ip] += 1
+                    auth_paths[f"{status} {uri}"] += 1
+                    h[1] += 1
+                if is_auth_post and status in ("200", "201"):
+                    auth_ok += 1
+                if status in ("400", "403", "404", "444") and SCAN_PATH.search(uri):
+                    scanners[ip] += 1
+                    h[3] += 1
+                if status[0] == "5":
+                    err5[f"{status} {method} {uri[:60]}"] += 1
+                    h[4] += 1
+
+    bans, f2b_raw = [], []
+    for path in log_files(F2B_LOGS, start):
+        with open_log(path) as fh:
+            for line in fh:
+                m = F2B_EVENT.match(line)
+                if not m:
+                    continue
+                when = dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S").replace(tzinfo=dt.timezone.utc)
+                if when < start or when > end:
+                    continue
+                if m.group(3) == "Ban":
+                    bans.append((m.group(1)[5:16], m.group(2), m.group(4)))
+                if m.group(3) in ("Ban", "Unban"):
+                    f2b_raw.append(f"  {m.group(1)[5:19]}  {m.group(3):<5} {m.group(4)}  [{m.group(2)}]")
+
+    banned_now, jail_rows = [], []
+    listed = re.findall(r"Jail list:\s*(.*)", run(["fail2ban-client", "status"]))
+    f2b_state = "running" if listed else "NOT RUNNING or not installed"
+    for jail in [j.strip() for j in (listed[0].split(",") if listed else []) if j.strip()]:
+        out = run(["fail2ban-client", "status", jail])
+        ips = re.findall(r"Banned IP list:\s*(.*)", out)
+        for ip in (ips[0].split() if ips else []):
+            banned_now.append(f"  {ip} [{jail}]")
+        if v >= 4:
+            g = lambda k: run(["fail2ban-client", "get", jail, k]).strip()
+            tf = re.findall(r"Total failed:\s*(\d+)", out)
+            tb = re.findall(r"Total banned:\s*(\d+)", out)
+            jail_rows.append(
+                f"  {jail}: maxretry {g('maxretry')} in {g('findtime')}s, ban {g('bantime')}s, "
+                f"failures seen {tf[0] if tf else '?'}, bans since start {tb[0] if tb else '?'}"
+            )
+
+    def top(counter):
+        rows = []
+        for ip, c in counter.most_common(topn):
+            row = f"  {c:>6}  {tag(ip)}"
+            if v >= 1:
+                a = addrs[ip]
+                row += f"\n          most requested: {a.paths.most_common(1)[0][0]}\n          main agent:     {a.agents.most_common(1)[0][0]}"
+            rows.append(row)
+        return rows
+
+    fw = firewall_blocks()
+    cls = collections.Counter()
+    for code, c in codes.items():
+        cls[code[0] + "xx"] += c
+
+    out = [
+        f"*Security digest: {socket.gethostname()}*",
+        label + (f"  (detail level {v})" if v else ""),
+        f"data found from {first_seen:%d %b %H:%M:%S} UTC" if first_seen else "no requests in this window",
+        "```",
+        f"requests        {total:>8}   unique addresses {len(addrs)}",
+        "responses       " + "  ".join(f"{k} {cls[k]}" for k in sorted(cls)),
+        f"logins ok       {auth_ok:>8}   refused {sum(auth_fail.values())}   rate limited (429) {sum(limited.values())}",
+        f"server errors   {sum(err5.values()):>8}",
+        f"fail2ban        {f2b_state}, {len(bans)} new ban(s), {len(banned_now)} currently banned",
+        f"firewall block  {len(fw)} address(es), {sum(r[1] for r in fw)} packets dropped since last restart",
+        "```",
+    ]
+    if bans:
+        out += block("New bans", [f"  {t}  {ip}  [{jail}]" for t, jail, ip in bans[-(15 if v < 2 else 60):]])
+    if fw:
+        out += block("Dropped at the firewall (not in the nginx log)", [f"  {pk:>8} packets  {a}  {n}" for a, pk, _, n in fw])
+    if banned_now:
+        out += block("Currently banned", banned_now[:40])
+    out += block("Refused logins, top addresses", top(auth_fail))
+    out += block("Rate limited, top addresses", top(limited))
+    out += block("Scanner probes, top addresses", top(scanners))
+    if err5:
+        out += block("Server errors by request", [f"  {c:>6}  {k}" for k, c in err5.most_common(topn)])
+
+    if v >= 2:
+        out += block("Exact status codes", [f"  {c:>8}  {code}" for code, c in sorted(codes.items())])
+        out += block("Most-targeted auth paths (refused)", [f"  {c:>6}  {k}" for k, c in auth_paths.most_common(15)])
+        rows = [("  minute (UTC)  " if by_minute else "  hour (UTC)    ") + "  requests  refused  429  scan   5xx"]
+        for key in sorted(hourly, key=lambda k: dt.datetime.strptime(k, "%d %b %H:%M")):
+            h = hourly[key]
+            flag = "  <<" if (h[1] >= 15 or h[2] >= 10 or h[3] >= 50 or h[4] >= 20) and not by_minute else ""
+            rows.append(f"  {key:<14} {h[0]:>8} {h[1]:>8} {h[2]:>4} {h[3]:>5} {h[4]:>5}{flag}")
+        out += block("Timeline", rows)
+
+    if v >= 3:
+        score = collections.Counter()
+        for c in (auth_fail, limited, scanners):
+            for ip, n in c.items():
+                if ip not in exempt:
+                    score[ip] += n
+        for ip, _ in score.most_common(5 if v == 3 else 10):
+            a = addrs[ip]
+            rows = [
+                f"  requests {a.n}   first {a.first:%d %b %H:%M:%S}   last {a.last:%d %b %H:%M:%S} UTC",
+                f"  refused logins {auth_fail[ip]}   rate limited {limited[ip]}   scanner probes {scanners[ip]}",
+                "  status: " + "  ".join(f"{k} x{c}" for k, c in sorted(a.status.items())),
+                "  top requests:",
+            ] + [f"    {c:>5}  {p}" for p, c in a.paths.most_common(8)] + ["  agents:"] + [
+                f"    {c:>5}  {u}" for u, c in a.agents.most_common(4)
+            ]
+            if a.tail:
+                rows += ["  last requests:"] + [f"    {t}" for t in a.tail]
+            out += block(f"Address {ip}", rows)
+
+    if v >= 4:
+        out += block("fail2ban jails", jail_rows)
+        out += block("fail2ban ban log", f2b_raw[-60:])
+
+    return "\n".join(out)
+
+
+UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
+
+
+def parse_when(text):
+    """'2026-12-13 15:00[:00]', '2026-12-13T15:00' or '2026-12-13', always UTC."""
+    text = text.strip().replace("T", " ").rstrip("Z")
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+        try:
+            return dt.datetime.strptime(text, fmt).replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            pass
+    raise SystemExit(f"cannot read time '{text}': use YYYY-MM-DD HH:MM[:SS] (UTC)")
+
+
+def window(args):
+    """Returns (start, end, label) from --since / --from / --to / --hours."""
+    now = dt.datetime.now(dt.timezone.utc)
+    if args.since and (args.start or args.end):
+        raise SystemExit("use either --since or --from/--to, not both")
+    if args.start or args.end:
+        start = parse_when(args.start) if args.start else dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
+        end = parse_when(args.end) if args.end else now
+        if end <= start:
+            raise SystemExit("--to must be after --from")
+        return start, end, f"From {start:%d %b %Y %H:%M:%S} to {end:%d %b %Y %H:%M:%S} UTC"
+    if args.since:
+        if args.since.lower() == "all":
+            return dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc), now, f"All logs on disk, to {now:%d %b %H:%M} UTC"
+        m = re.fullmatch(r"(\d+)\s*([smhdw])", args.since.lower())
+        if not m:
+            raise SystemExit("--since takes a number and a unit, such as 90s, 30m, 6h, 7d, 2w, or 'all'")
+        return now - dt.timedelta(seconds=int(m.group(1)) * UNITS[m.group(2)]), now, f"Last {args.since.lower()}, to {now:%d %b %H:%M:%S} UTC"
+    return now - dt.timedelta(hours=args.hours), now, f"Last {args.hours}h, to {now:%d %b %H:%M} UTC"
+
+
+def webhook():
+    try:
+        with open(ENV_FILE) as fh:
+            for line in fh:
+                if line.startswith("SLACK_WEBHOOK_URL="):
+                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except OSError:
+        return None
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Security digest from nginx and fail2ban logs.")
+    ap.add_argument("--hours", type=int, default=24, help="how far back to look (default 24)")
+    ap.add_argument("--since", help="how far back, with a unit: 90s, 30m, 6h, 7d, 2w, or all")
+    ap.add_argument("--from", dest="start", help="window start, UTC: YYYY-MM-DD HH:MM[:SS]")
+    ap.add_argument("--to", dest="end", help="window end, UTC (default now)")
+    ap.add_argument("--dry-run", action="store_true", help="print the digest, send nothing")
+    ap.add_argument("-v", "--verbose", action="count", default=0, help="more detail, up to -vvvv")
+    ap.add_argument("--bans", action="store_true", help="print the permanent ban ledger and exit")
+    ap.add_argument("--blocked", action="store_true", help="print the firewall blocklist with dropped-packet counts and exit")
+    args = ap.parse_args()
+    if args.blocked:
+        return show_blocked()
+    if args.bans:
+        return show_bans()
+    start, end, label = window(args)
+    text = build(start, end, label, min(args.verbose, 4))
+    if args.dry_run:
+        print(text)
+        return 0
+    url = webhook()
+    if not url:
+        print(f"no SLACK_WEBHOOK_URL in {ENV_FILE}; nothing sent", file=sys.stderr)
+        return 2
+    if len(text) > SLACK_MAX:
+        text = text[:SLACK_MAX].rsplit("\n", 1)[0] + "\n```\n_(cut to fit Slack; run with --dry-run on the server for the full report)_"
+    req = urllib.request.Request(
+        url, data=json.dumps({"text": text}).encode(), headers={"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        print(f"posted, HTTP {resp.status}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

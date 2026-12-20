@@ -1,0 +1,9 @@
+# host data never belongs here
+*.env
+*.pem
+*.key
+*.list
+!examples/*.list
+*.map
+*.csv
+.DS_Store

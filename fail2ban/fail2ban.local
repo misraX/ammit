@@ -1,0 +1,3 @@
+# Keep ban history for 90 days so repeat offenders are recognised. Added 2026-12-14.
+[DEFAULT]
+dbpurgeage = 90d

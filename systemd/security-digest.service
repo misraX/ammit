@@ -1,0 +1,7 @@
+[Unit]
+Description=Security digest to Slack (last 24h of nginx + fail2ban)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/security-digest --hours 24

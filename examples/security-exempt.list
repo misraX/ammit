@@ -1,0 +1,10 @@
+# /etc/security-exempt.list
+# Sources that are never slowed, banned or blocked: your own services, your
+# monitoring, the networks you administer the host from.
+# One address or CIDR per line, optional "# label". The label shows in the digest.
+# After editing: security-blocklist sync
+#
+# The addresses below are documentation examples. Replace them.
+192.0.2.10        # uptime monitor
+192.0.2.0/28      # office network
+198.51.100.25     # internal service

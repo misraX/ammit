@@ -1,0 +1,12 @@
+[Unit]
+Description=Drop packets from blocked addresses on every port
+After=network.target docker.service fail2ban.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/security-blocklist start
+ExecStop=/usr/local/sbin/security-blocklist stop
+
+[Install]
+WantedBy=multi-user.target

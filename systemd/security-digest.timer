@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily security digest at 05:00 UTC (08:00 Riyadh)
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
