@@ -21,6 +21,10 @@ ammit does the same to traffic. It sits in front of anything served through ngin
 Every request passes four checks, cheapest first. Exempt sources skip all of them.
 
 ```mermaid
+---
+config:
+  look: handDrawn
+---
 flowchart LR
     IN(["Traffic"]) --> A{"1 Permanent<br/>blocklist"}
     A -->|blocked| A1["Dropped<br/>on every port"]
@@ -36,6 +40,10 @@ flowchart LR
 nginx writes what it refused to the access log. The ban rules read that log, and a ban feeds the first two checks:
 
 ```mermaid
+---
+config:
+  look: handDrawn
+---
 flowchart LR
     LOG[("nginx<br/>access log")] --> RULES["Ban rules<br/>regex, count, window"]
     RULES -->|threshold reached| BAN{{"Ban"}}
@@ -49,6 +57,72 @@ flowchart LR
 ```
 
 The permanent blocklist is the firewall chain `AMMIT`. It is hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
+
+### On the host
+
+Three systemd units, two commands, and a handful of files. Nothing else runs.
+
+```mermaid
+---
+config:
+  look: handDrawn
+---
+flowchart TB
+    subgraph SD["systemd"]
+        U1["ammit.service<br/>once at boot"]
+        U2["ammit-digest.timer<br/>daily"]
+        U3["fail2ban.service"]
+        U4["nginx.service"]
+    end
+    subgraph CMD["/usr/local/sbin"]
+        C1["ammit<br/>start, stop, add, remove, sync"]
+        C2["ammit-digest"]
+    end
+    subgraph ETC["/etc/ammit"]
+        F1[("exempt.list")]
+        F2[("blocklist.conf<br/>blocklist-auto.conf")]
+    end
+    subgraph F2B["/etc/fail2ban"]
+        J["jail.d/ammit.conf<br/>filter.d/nginx-*.conf"]
+        A1["action.d/ammit-block.conf"]
+        A2["action.d/ammit-ledger.conf"]
+    end
+    subgraph K["Kernel packet filter"]
+        CH["chain AMMIT<br/>first in INPUT and DOCKER-USER"]
+        FB["chains f2b-*<br/>ports 80 and 443"]
+    end
+    LOG[("/var/log/nginx/access.log")]
+    LED[("/var/log/ammit-bans.csv")]
+    SYNC["fail2ban ignore list<br/>nginx exempt map"]
+    OUT(["Terminal or Slack"])
+
+    U1 --> C1
+    U2 --> C2
+    U3 --> J
+    U4 --> LOG
+    LOG --> J
+    J -->|temporary ban| FB
+    J --> A1 -->|ammit add| C1
+    J --> A2 --> LED
+    F1 --> C1
+    C1 <--> F2
+    C1 -->|builds| CH
+    C1 -->|sync| SYNC
+    LOG --> C2
+    LED --> C2
+    CH -->|packet counters| C2
+    C2 --> OUT
+```
+
+| Unit | Type | Does |
+| --- | --- | --- |
+| `ammit.service` | oneshot, enabled at boot | Runs `ammit start`, which rebuilds the `AMMIT` chain from the files in `/etc/ammit`. Stopping it removes the chain |
+| `ammit-digest.timer` | timer | Starts `ammit-digest.service` once a day |
+| `ammit-digest.service` | oneshot | Runs `ammit-digest --hours 24` and posts the result |
+| `fail2ban.service` | yours, already installed | Reads the access log, applies the ban rules, calls the two ammit actions on a ban |
+| `nginx.service` | yours, already installed | Applies the denylist and rate limits, writes the access log |
+
+The firewall chain holds no state of its own. It is rebuilt from the files at boot, so the files are what you back up.
 
 ## Does it work?
 
