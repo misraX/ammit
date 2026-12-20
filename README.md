@@ -14,11 +14,11 @@ ammit does the same to traffic. It sits in front of anything served through ngin
 - **Nothing to trust.** Stock nginx, fail2ban, iptables and python3. No agent, no cloud service, no telemetry.
 - **Your network stays out of your repository.** Rules hold no addresses. Those live in files on the host that are never committed.
 
-**Contents:** [How it works](#how-it-works) · [Does it work?](#does-it-work) · [Install](#install) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
+**Contents:** [How it works](#how-it-works) · [System diagram](#system-diagram) · [Does it work?](#does-it-work) · [Install](#install) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
 
 ## How it works
 
-Every request passes four checks, cheapest first. Exempt sources skip all of them.
+A request is weighed four times before it reaches your app. Whatever nginx refuses is written to the access log, the ban rules count it, and a source that reaches a threshold is banned for a while and blocked for good.
 
 ```mermaid
 ---
@@ -26,41 +26,45 @@ config:
   look: handDrawn
 ---
 flowchart LR
-    IN(["Traffic"]) --> A{"1 Permanent<br/>blocklist"}
-    A -->|blocked| A1["Dropped<br/>on every port"]
-    A --> B{"2 fail2ban<br/>ban"}
-    B -->|banned| B1["Refused<br/>on 80 and 443"]
-    B --> C{"3 nginx<br/>denylist"}
-    C -->|listed| C1["403"]
-    C --> D{"4 nginx<br/>rate limit"}
-    D -->|too fast| D1["429"]
-    D --> APP(["Your app"])
+    IN(["Traffic"]):::pass
+    subgraph FW["Firewall"]
+        A{{"1 · Permanent<br/>blocklist"}}:::gold
+        B{{"2 · Temporary<br/>ban"}}:::gold
+    end
+    subgraph NG["nginx"]
+        C{{"3 · Denylist"}}:::gold
+        D{{"4 · Rate limit"}}:::gold
+    end
+    APP(["Your app"]):::pass
+    A1["Dropped<br/>every port"]:::drop
+    B1["Refused<br/>80 and 443"]:::drop
+    C1["403"]:::drop
+    D1["429"]:::drop
+    LOG[("Access log")]:::store
+    RULES["Ban rules<br/>regex · count · window"]:::gold
+
+    IN --> A --> B --> C --> D --> APP
+    A -.-> A1
+    B -.-> B1
+    C -.-> C1
+    D -.-> D1
+    NG --> LOG --> RULES
+    RULES ==>|"ban, 1 to 24 hours"| B
+    RULES ==>|"block, for good"| A
+    style FW fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
+    style NG fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
+    classDef gold fill:#1f1a12,stroke:#d4a017,stroke-width:2px,color:#f5d76e
+    classDef drop fill:#3b0d0d,stroke:#ef4444,stroke-width:2px,color:#fecaca
+    classDef pass fill:#0f2e1d,stroke:#22c55e,stroke-width:2px,color:#bbf7d0
+    classDef store fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#e2e8f0
+    linkStyle default stroke:#d4a017,stroke-width:2px
 ```
 
-nginx writes what it refused to the access log. The ban rules read that log, and a ban feeds the first two checks:
+Exempt sources skip every check. The permanent blocklist is the firewall chain `AMMIT`, hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
 
-```mermaid
----
-config:
-  look: handDrawn
----
-flowchart LR
-    LOG[("nginx<br/>access log")] --> RULES["Ban rules<br/>regex, count, window"]
-    RULES -->|threshold reached| BAN{{"Ban"}}
-    BAN --> T["Temporary ban<br/>1 to 24 hours"]
-    BAN --> L[("Ledger<br/>never rotated")]
-    BAN --> P["Permanent block<br/>until lifted by hand"]
-    LOG --> DG["ammit-digest"]
-    L --> DG
-    P -->|packet counters| DG
-    DG --> OUT(["Terminal<br/>or Slack"])
-```
+## System diagram
 
-The permanent blocklist is the firewall chain `AMMIT`. It is hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
-
-### On the host
-
-Three systemd units, two commands, and a handful of files. Nothing else runs.
+Three systemd units, two commands and a handful of files. Nothing else runs.
 
 ```mermaid
 ---
@@ -69,49 +73,59 @@ config:
 ---
 flowchart TB
     subgraph SD["systemd"]
-        U1["ammit.service<br/>once at boot"]
-        U2["ammit-digest.timer<br/>daily"]
-        U3["fail2ban.service"]
-        U4["nginx.service"]
+        U1["ammit.service<br/>once at boot"]:::gold
+        U2["ammit-digest.timer<br/>daily"]:::gold
+        U3["fail2ban.service"]:::store
+        U4["nginx.service"]:::store
     end
-    subgraph CMD["/usr/local/sbin"]
-        C1["ammit<br/>start, stop, add, remove, sync"]
-        C2["ammit-digest"]
+    subgraph CMD["Commands"]
+        C1["ammit<br/>start · stop · add · remove · sync"]:::gold
+        C2["ammit-digest"]:::gold
     end
-    subgraph ETC["/etc/ammit"]
-        F1[("exempt.list")]
-        F2[("blocklist.conf<br/>blocklist-auto.conf")]
+    subgraph F2B["fail2ban"]
+        J["Ban rules<br/>jail.d · filter.d"]:::gold
+        A1["Action<br/>ammit-block"]:::gold
+        A2["Action<br/>ammit-ledger"]:::gold
     end
-    subgraph F2B["/etc/fail2ban"]
-        J["jail.d/ammit.conf<br/>filter.d/nginx-*.conf"]
-        A1["action.d/ammit-block.conf"]
-        A2["action.d/ammit-ledger.conf"]
+    subgraph ETC["Files"]
+        F1[("exempt.list")]:::store
+        F2[("blocklist.conf<br/>blocklist-auto.conf")]:::store
+        LOG[("nginx access log")]:::store
+        LED[("Ban ledger")]:::store
     end
     subgraph K["Kernel packet filter"]
-        CH["chain AMMIT<br/>first in INPUT and DOCKER-USER"]
-        FB["chains f2b-*<br/>ports 80 and 443"]
+        CH["Chain AMMIT<br/>every port"]:::drop
+        FB["Chains f2b-*<br/>80 and 443"]:::drop
     end
-    LOG[("/var/log/nginx/access.log")]
-    LED[("/var/log/ammit-bans.csv")]
-    SYNC["fail2ban ignore list<br/>nginx exempt map"]
-    OUT(["Terminal or Slack"])
+    SYNC["fail2ban ignore list<br/>nginx exempt map"]:::store
+    OUT(["Terminal or Slack"]):::pass
 
     U1 --> C1
     U2 --> C2
     U3 --> J
     U4 --> LOG
     LOG --> J
-    J -->|temporary ban| FB
-    J --> A1 -->|ammit add| C1
+    J -->|"temporary ban"| FB
+    J --> A1 -->|"ammit add"| C1
     J --> A2 --> LED
     F1 --> C1
     C1 <--> F2
-    C1 -->|builds| CH
-    C1 -->|sync| SYNC
+    C1 ==>|"builds"| CH
+    C1 -->|"sync"| SYNC
     LOG --> C2
     LED --> C2
-    CH -->|packet counters| C2
+    CH -.->|"packet counters"| C2
     C2 --> OUT
+    style SD fill:transparent,stroke:#94a3b8,stroke-dasharray:6 4
+    style CMD fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
+    style F2B fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
+    style ETC fill:transparent,stroke:#94a3b8,stroke-dasharray:6 4
+    style K fill:transparent,stroke:#ef4444,stroke-dasharray:6 4
+    classDef gold fill:#1f1a12,stroke:#d4a017,stroke-width:2px,color:#f5d76e
+    classDef drop fill:#3b0d0d,stroke:#ef4444,stroke-width:2px,color:#fecaca
+    classDef pass fill:#0f2e1d,stroke:#22c55e,stroke-width:2px,color:#bbf7d0
+    classDef store fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#e2e8f0
+    linkStyle default stroke:#d4a017,stroke-width:2px
 ```
 
 | Unit | Type | Does |
