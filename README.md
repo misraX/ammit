@@ -1,8 +1,10 @@
-# oubliette
+# ammit
 
-**Scanners check in. They don't check out.**
+**Weighed. Found wanting. Devoured.**
 
-An oubliette is a dungeon with one door, in the ceiling. This one sits in front of anything served through nginx: it slows abusive clients, bans repeat offenders with fail2ban, and turns every ban into a permanent drop on every port. Then it tells you what happened.
+In the Egyptian hall of judgment a heart is weighed against a feather. A heart that fails the scale is fed to Ammit, and that soul goes no further.
+
+This does the same to traffic. It sits in front of anything served through nginx and weighs each source by what it asks for and how often it is refused. A source that fails the scale is banned by fail2ban, and every ban becomes a permanent drop on every port. Then it tells you what happened.
 
 - **Small.** Six ban rules, two scripts, plain regex. You can read all of it in fifteen minutes.
 - **Nothing to trust.** Stock nginx, fail2ban, iptables and python3. No agent, no cloud service, no telemetry.

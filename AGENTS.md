@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for an AI agent operating a host that runs oubliette, or changing this repository.
+Instructions for an AI agent operating a host that runs ammit, or changing this repository.
 
 ## What this is
 
