@@ -3,12 +3,12 @@
 
 Reads nginx access logs and the fail2ban log. Standard library only.
 
-  security-digest --dry-run            print the message, send nothing
-  security-digest --hours 24           post the last 24 hours to Slack
-  security-digest --since 30m          last 30 minutes (units: s, m, h, d, w), or --since all
-  security-digest --from "2026-12-13 15:00" --to "2026-12-14 03:00"   exact window, UTC
-  security-digest --bans               print the permanent ban ledger, send nothing
-  security-digest --blocked            print the firewall blocklist with dropped-packet counts
+  ammit-digest --dry-run            print the message, send nothing
+  ammit-digest --hours 24           post the last 24 hours to Slack
+  ammit-digest --since 30m          last 30 minutes (units: s, m, h, d, w), or --since all
+  ammit-digest --from "2026-12-13 15:00" --to "2026-12-14 03:00"   exact window, UTC
+  ammit-digest --bans               print the permanent ban ledger, send nothing
+  ammit-digest --blocked            print the firewall blocklist with dropped-packet counts
 
 Verbosity (works with or without --dry-run):
   (none)  totals, new bans, top 5 addresses per category, top 5 server errors
@@ -17,7 +17,7 @@ Verbosity (works with or without --dry-run):
   -vvv    adds a drill-down per offending address: first/last seen, status mix, paths, agents
   -vvvv   adds the last raw log lines per offender, fail2ban jail settings and raw ban log
 
-The Slack webhook URL is read from /etc/security-report.env (SLACK_WEBHOOK_URL=...),
+The Slack webhook URL is read from /etc/ammit/report.env (SLACK_WEBHOOK_URL=...),
 a root-only file. It is never printed.
 """
 import argparse
@@ -34,19 +34,19 @@ import subprocess
 import sys
 import urllib.request
 
-ENV_FILE = "/etc/security-report.env"
+ENV_FILE = "/etc/ammit/report.env"
 ACCESS_LOGS = "/var/log/nginx/access.log*"
 F2B_LOGS = "/var/log/fail2ban.log*"
-LEDGER = "/var/log/fail2ban-bans.csv"
-BLOCKLIST = "/etc/security-blocklist.conf"
-BLOCKLIST_AUTO = "/etc/security-blocklist-auto.conf"
-EXEMPT_CONF = "/etc/nginx/security-exempt.map"
-DIGEST_CONF = "/etc/security-digest.conf"
+LEDGER = "/var/log/ammit-bans.csv"
+BLOCKLIST = "/etc/ammit/blocklist.conf"
+BLOCKLIST_AUTO = "/etc/ammit/blocklist-auto.conf"
+EXEMPT_CONF = "/etc/nginx/ammit-exempt.map"
+DIGEST_CONF = "/etc/ammit/digest.conf"
 SLACK_MAX = 38000
 
 LINE = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "([^"]*)" (\d{3}) \S+ "[^"]*" "([^"]*)"')
 def setting(key, default):
-    """Optional KEY=value overrides from /etc/security-digest.conf."""
+    """Optional KEY=value overrides from /etc/ammit/digest.conf."""
     try:
         with open(DIGEST_CONF) as fh:
             for line in fh:
@@ -112,7 +112,7 @@ def log_files(pattern, start):
 
 
 def firewall_blocks():
-    """Addresses dropped by the host firewall (SECBLOCK chain): (address, packets, bytes, note)."""
+    """Addresses dropped by the host firewall (AMMIT chain): (address, packets, bytes, note)."""
     notes = {}
     for path in (BLOCKLIST, BLOCKLIST_AUTO):
         try:
@@ -124,7 +124,7 @@ def firewall_blocks():
         except OSError:
             pass
     rows = []
-    for line in run(["iptables", "-L", "SECBLOCK", "-n", "-v", "-x"]).splitlines():
+    for line in run(["iptables", "-L", "AMMIT", "-n", "-v", "-x"]).splitlines():
         f = line.split()
         if len(f) >= 8 and f[2] == "DROP":
             rows.append((f[7], int(f[0]), int(f[1]), notes.get(f[7], "")))
@@ -133,16 +133,16 @@ def firewall_blocks():
 
 def show_blocked():
     rows = firewall_blocks()
-    since = run(["systemctl", "show", "security-blocklist", "-p", "ActiveEnterTimestamp", "--value"]).strip()
+    since = run(["systemctl", "show", "ammit", "-p", "ActiveEnterTimestamp", "--value"]).strip()
     print(f"Firewall blocklist: {socket.gethostname()}, {len(rows)} address(es), counting since {since or 'unknown'}")
     if not rows:
-        print("  none (is security-blocklist.service running?)")
+        print("  none (is ammit.service running?)")
         return 0
     print(f"{'address':<20} {'packets dropped':>16} {'bytes':>10}  note")
     for addr, pkts, size, note in rows:
         print(f"{addr:<20} {pkts:>16} {size:>10}  {note}")
     print(f"\nManual entries: {BLOCKLIST}. Scanner bans are added automatically to {BLOCKLIST_AUTO}.")
-    print("Add or lift one without a restart: security-blocklist add <address> <note> | security-blocklist remove <address>")
+    print("Add or lift one without a restart: ammit add <address> <note> | ammit remove <address>")
     return 0
 
 

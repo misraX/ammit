@@ -5,8 +5,8 @@ After=network.target docker.service fail2ban.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/sbin/security-blocklist start
-ExecStop=/usr/local/sbin/security-blocklist stop
+ExecStart=/usr/local/sbin/ammit start
+ExecStop=/usr/local/sbin/ammit stop
 
 [Install]
 WantedBy=multi-user.target

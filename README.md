@@ -14,6 +14,7 @@ This does the same to traffic. It sits in front of anything served through nginx
 | If you are | Start here |
 | --- | --- |
 | Running a service and want it protected today | [Install](#install) |
+| Curious what it shows you | [The digest](#the-digest) |
 | A security researcher | [For security researchers](#for-security-researchers) |
 | An AI agent, or someone operating a host through one | [AGENTS.md](AGENTS.md) |
 
@@ -21,12 +22,12 @@ This does the same to traffic. It sits in front of anything served through nginx
 
 | Order | Layer | Decides by | The sender sees | How long |
 | --- | --- | --- | --- | --- |
-| 1 | Packet filter, permanent blocklist (chain `SECBLOCK`) | Source address | Nothing, packets are dropped on every port | Until lifted by hand |
+| 1 | Packet filter, permanent blocklist (chain `AMMIT`) | Source address | Nothing, packets are dropped on every port | Until lifted by hand |
 | 2 | Packet filter, fail2ban rule | Source address | Connection refused on 80 and 443 | 1 to 24 hours, longer on repeat |
 | 3 | nginx denylist | Source address | 403 | Until removed |
 | 4 | nginx rate limit | Source address and path | 429 | Until the sender slows down |
 
-A ban does three things at once: the usual temporary fail2ban rule, one line in a ledger that is never rotated, and one entry in the permanent blocklist. The `SECBLOCK` chain is hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
+A ban does three things at once: the usual temporary fail2ban rule, one line in a ledger that is never rotated, and one entry in the permanent blocklist. The `AMMIT` chain is hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
 
 ## Rules and addresses are kept apart
 
@@ -34,13 +35,13 @@ The rules in this repository contain no addresses. Everything that identifies yo
 
 | File on the host | Holds | Written by |
 | --- | --- | --- |
-| `/etc/security-exempt.list` | Sources that are never slowed, banned or blocked | You |
-| `/etc/security-blocklist.conf` | Permanent blocks entered by hand | You |
-| `/etc/security-blocklist-auto.conf` | Permanent blocks added on a ban | fail2ban |
-| `/etc/nginx/security-denylist.map` | Sources nginx refuses with 403 | You |
-| `/etc/security-report.env` | Slack webhook for the digest, root only | You |
+| `/etc/ammit/exempt.list` | Sources that are never slowed, banned or blocked | You |
+| `/etc/ammit/blocklist.conf` | Permanent blocks entered by hand | You |
+| `/etc/ammit/blocklist-auto.conf` | Permanent blocks added on a ban | fail2ban |
+| `/etc/nginx/ammit-denylist.map` | Sources nginx refuses with 403 | You |
+| `/etc/ammit/report.env` | Slack webhook for the digest, root only | You |
 
-The exempt list is the single source of truth. `security-blocklist sync` turns it into the fail2ban `ignoreip` line and the nginx map, and the firewall chain returns for exempt sources before any drop rule. An exempt address cannot be blocked, even by hand.
+The exempt list is the single source of truth. `ammit sync` turns it into the fail2ban `ignoreip` line and the nginx map, and the firewall chain returns for exempt sources before any drop rule. An exempt address cannot be blocked, even by hand.
 
 ## Ban rules
 
@@ -58,35 +59,36 @@ Thresholds are starting points. Measure your own traffic before trusting them: a
 ## Layout
 
 ```
-fail2ban/jail.d/security.conf     ban rules
-fail2ban/filter.d/                what each rule counts
-fail2ban/action.d/                ledger and permanent-block actions
-fail2ban/fail2ban.local           keep the ban database for 90 days
-nginx/security.conf               rate limits and denylist
-sbin/security-blocklist           firewall chain: start, stop, add, remove, sync
-sbin/security-digest              log digest
-systemd/                          blocklist at boot, daily digest
-examples/                         the private files, with documentation addresses
+fail2ban/jail.d/ammit.conf   ban rules
+fail2ban/filter.d/           what each rule counts
+fail2ban/action.d/           ledger and permanent-block actions
+fail2ban/fail2ban.local      keep the ban database for 90 days
+nginx/ammit.conf             rate limits and denylist
+sbin/ammit                   firewall chain: start, stop, add, remove, sync
+sbin/ammit-digest            log digest
+systemd/                     blocklist at boot, daily digest
+examples/                    the private files, with documentation addresses
 ```
 
 ## Install
 
 ```
-cp sbin/* /usr/local/sbin/ && chmod 755 /usr/local/sbin/security-*
+cp sbin/* /usr/local/sbin/ && chmod 755 /usr/local/sbin/ammit*
 cp fail2ban/fail2ban.local /etc/fail2ban/
 cp fail2ban/jail.d/* /etc/fail2ban/jail.d/
 cp fail2ban/filter.d/* /etc/fail2ban/filter.d/
 cp fail2ban/action.d/* /etc/fail2ban/action.d/
-cp nginx/security.conf /etc/nginx/conf.d/
+cp nginx/ammit.conf /etc/nginx/conf.d/
 cp systemd/* /etc/systemd/system/
 
-cp examples/security-exempt.list /etc/security-exempt.list    # then put your own addresses in it
-touch /etc/security-blocklist.conf /etc/nginx/security-denylist.map
-security-blocklist sync
+mkdir -p /etc/ammit
+cp examples/exempt.list /etc/ammit/exempt.list    # then put your own addresses in it
+touch /etc/ammit/blocklist.conf /etc/nginx/ammit-denylist.map
+ammit sync
 
 fail2ban-client -t && nginx -t
 systemctl daemon-reload
-systemctl enable --now security-blocklist
+systemctl enable --now ammit
 systemctl reload nginx && systemctl restart fail2ban
 ```
 
@@ -98,30 +100,127 @@ fail2ban-regex /var/log/nginx/access.log /etc/fail2ban/filter.d/nginx-refusal-fl
 
 The filters expect the nginx combined log format at the start of each line. Extra fields after the user agent are fine.
 
-In each nginx server block add `if ($blocked_ip) { return 403; }`, and add the `limit_req` lines from `nginx/security.conf` where they apply.
+In each nginx server block add `if ($blocked_ip) { return 403; }`, and add the `limit_req` lines from `nginx/ammit.conf` where they apply.
 
-## Daily use
+## The digest
+
+One command answers the question you actually have: what happened to this host, and what did the scale do about it?
 
 ```
-security-digest --dry-run --since 24h -vv     # what happened, printed, nothing sent
-security-digest --dry-run --from "2026-01-01 00:00" --to "2026-01-02 00:00"
-security-digest --blocked                     # addresses dropped, with packet counts
-security-digest --bans                        # every ban ever made
-security-blocklist add <address> "<reason>"   # block now, on every port
-security-blocklist remove <address>           # lift a block
-fail2ban-client status <rule>
+$ ammit-digest --dry-run --since 24h
 ```
 
-To post the digest to Slack every day, put `SLACK_WEBHOOK_URL=...` in `/etc/security-report.env` (mode 600) and enable `security-digest.timer`.
+```
+*Security digest: web-01*
+Last 24h, to 20 Dec 10:12:07 UTC  (detail level 0)
+
+requests          239665   unique addresses 341
+responses       2xx 232462  3xx 184  4xx 6454  5xx 565
+logins ok            185   refused 5   rate limited (429) 42
+server errors        565
+fail2ban        running, 3 new ban(s), 3 currently banned
+firewall block  13 address(es), 478 packets dropped since last restart
+
+*New bans*
+  12-19 22:44  203.0.113.173  [nginx-scanner]
+  12-20 06:13  198.51.100.234  [nginx-bad-agent]
+  12-20 06:55  192.0.2.147  [nginx-refusal-flood]
+
+*Dropped at the firewall (not in the nginx log)*
+        14 packets  203.0.113.173  nginx-scanner, 2026-12-19T22:44:50Z
+       395 packets  198.51.100.234  nginx-bad-agent, 2026-12-20T06:13:17Z
+        69 packets  192.0.2.147  nginx-refusal-flood, 2026-12-20T06:55:28Z
+
+*Scanner probes, top addresses*
+        13  198.51.100.5
+            most requested: GET /admin/config.php
+        11  203.0.113.39
+            most requested: GET /.env
+```
+
+Sample output. The addresses are documentation examples.
+
+The line to read first is the last one in the summary. Packets dropped at the firewall never reach nginx, so they appear in no access log. This is the only place you see how hard a blocked source is still knocking.
+
+### Turn up the detail
+
+| Flag | Adds |
+| --- | --- |
+| (none) | Totals, new bans, the top 5 sources in each category, the top 5 server errors |
+| `-v` | Top 15 in each category, each with its most requested path and user agent |
+| `-vv` | Exact status codes, a timeline, the login paths refused most often |
+| `-vvv` | A page per offending source: first and last seen, status mix, paths, user agents |
+| `-vvvv` | The last raw log lines per offender, the rule settings, the raw ban log |
+
+### Pick the window
+
+```
+ammit-digest --dry-run --since 30m                 # the last half hour, minute by minute
+ammit-digest --dry-run --since 7d -vv              # a week, hour by hour
+ammit-digest --dry-run --since all                 # everything still on disk, rotated logs included
+ammit-digest --dry-run --from "2026-01-01 22:00" --to "2026-01-02 03:00"   # one incident, UTC
+```
+
+### Three questions, three commands
+
+**Who has ever been caught?** The ledger is never rotated, so the answer survives log rotation and restarts.
+
+```
+$ ammit-digest --bans
+time (UTC)            jail                  address          ban  failures
+2026-12-19T22:44:50Z  nginx-scanner         203.0.113.173    24h  10
+2026-12-20T06:13:17Z  nginx-bad-agent       198.51.100.234   24h  1
+```
+
+**Who is locked out right now, and are they still trying?**
+
+```
+$ ammit-digest --blocked
+address               packets dropped      bytes  note
+203.0.113.173                      14        728  nginx-scanner, 2026-12-19T22:44:50Z
+198.51.100.234                    395      58380  nginx-bad-agent, 2026-12-20T06:13:17Z
+```
+
+**What is this one address doing?** `-vvv` gives each offender its own page.
+
+```
+*Address 198.51.100.5*
+  requests 63   first 15 Dec 04:47:35   last 20 Dec 09:20:40 UTC
+  refused logins 0   rate limited 0   scanner probes 63
+  status: 404 x32  444 x31
+  top requests:
+       63  GET /admin/config.php
+```
+
+Sixty-three requests in five days, one an hour. That is a scanner pacing itself to stay under a fast rule, which is why `nginx-scanner-slow` exists.
+
+### Send it to Slack
+
+Put `SLACK_WEBHOOK_URL=...` in `/etc/ammit/report.env` (mode 600), then:
+
+```
+ammit-digest --hours 24                     # post now
+systemctl enable --now ammit-digest.timer   # post every day
+```
+
+Without `--dry-run` the digest is sent. With it, nothing leaves the host.
+
+### Acting on what you see
+
+```
+ammit add <address> "<reason>"   # block now, on every port
+ammit remove <address>           # lift a block
+fail2ban-client status <rule>                 # who is under a temporary ban
+```
 
 ## For backend engineers
 
 You do not need to be a security specialist to run this.
 
-- **Two things to set:** your login path in `nginx-auth-bruteforce.conf` and `nginx/security.conf`, and your own addresses in `/etc/security-exempt.list`. Everything else works as shipped.
+- **Two things to set:** your login path in `nginx-auth-bruteforce.conf` and `nginx/ammit.conf`, and your own addresses in `/etc/ammit/exempt.list`. Everything else works as shipped.
 - **Check before you trust.** `fail2ban-regex <your access log> <filter>` shows exactly which past requests a rule would have counted. Run it for every rule you enable.
-- **Watch it for a day.** `security-digest --dry-run --since 24h -vv` prints who was refused, who was banned and why, without sending anything.
-- **Undo is one command.** `security-blocklist remove <address>` lifts a block. `systemctl disable --now security-blocklist` removes the firewall chain entirely.
+- **Watch it for a day.** `ammit-digest --dry-run --since 24h -vv` prints who was refused, who was banned and why, without sending anything.
+- **Undo is one command.** `ammit remove <address>` lifts a block. `systemctl disable --now ammit` removes the firewall chain entirely.
 
 ## For security researchers
 
