@@ -1,6 +1,6 @@
 # Field data
 
-These numbers come from one real deployment: two production hosts behind nginx, one serving an API and one serving web applications, both open to the internet. The window is six days, 14 to 20 December 2026. Addresses and host names are withheld. Every figure was read from the access logs, the ban ledger and the firewall counters with `ammit-digest`.
+These numbers come from one real deployment: two production hosts behind nginx, one serving an API and one serving web applications, both open to the internet. The window is six days, 14 to 20 December 2026. Addresses and host names are withheld. Every figure was read from the access logs, the ban ledger and the firewall counters with `ammit digest`.
 
 ## What it handled
 

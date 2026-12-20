@@ -11,11 +11,11 @@ A set of fail2ban rules, nginx rate limits and two scripts. A ban becomes a perm
 Safe to run at any time. Run these first, before proposing anything.
 
 ```
-ammit-digest --dry-run --since 24h -vv      # summary: requests, refusals, bans, top sources
-ammit-digest --dry-run --since 1h -vvvv     # per-source detail and raw log lines
-ammit-digest --dry-run --from "YYYY-MM-DD HH:MM" --to "YYYY-MM-DD HH:MM"   # exact window, UTC
-ammit-digest --bans                         # every ban ever made
-ammit-digest --blocked                      # addresses dropped now, with packet counts
+ammit digest --dry-run --since 24h -vv      # summary: requests, refusals, bans, top sources
+ammit digest --dry-run --since 1h -vvvv     # per-source detail and raw log lines
+ammit digest --dry-run --from "YYYY-MM-DD HH:MM" --to "YYYY-MM-DD HH:MM"   # exact window, UTC
+ammit digest --bans                         # every ban ever made
+ammit digest --blocked                      # addresses dropped now, with packet counts
 fail2ban-client status
 fail2ban-client status <rule>
 fail2ban-regex <access log> /etc/fail2ban/filter.d/<filter>.conf   # what a rule would count
@@ -23,7 +23,7 @@ fail2ban-client -t                             # configuration test
 nginx -t                                       # configuration test
 ```
 
-Always pass `--dry-run` to `ammit-digest` unless the person asked for a Slack post. Without it, the digest is sent.
+Always pass `--dry-run` to `ammit digest` unless the person asked for a Slack post. Without it, the digest is sent.
 
 ## Commands that change the host
 
@@ -51,9 +51,9 @@ Ask the person first, say which address or file is affected, and report the resu
 
 ## Reading the output
 
-- `ammit-digest` prints fixed sections with headings between asterisks, for example `*New bans*` and `*Scanner probes, top addresses*`. Counts come first on each line.
-- `ammit-digest --bans` prints one ban per line: time (UTC), rule, address, ban length, number of refusals. The underlying file is CSV at `/var/log/ammit-bans.csv`.
-- `ammit-digest --blocked` prints one address per line: address, packets dropped, bytes, note. A count of zero means the address has not tried again since the chain was last rebuilt.
+- `ammit digest` prints fixed sections with headings between asterisks, for example `*New bans*` and `*Scanner probes, top addresses*`. Counts come first on each line.
+- `ammit digest --bans` prints one ban per line: time (UTC), rule, address, ban length, number of refusals. The underlying file is CSV at `/var/log/ammit-bans.csv`.
+- `ammit digest --blocked` prints one address per line: address, packets dropped, bytes, note. A count of zero means the address has not tried again since the chain was last rebuilt.
 - Exit code 0 means success. Bad arguments exit 1.
 
 ## Changing this repository

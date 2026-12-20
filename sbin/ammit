@@ -1,11 +1,6 @@
 #!/usr/bin/env bash
-# Drops listed addresses at the host firewall on every port (chain AMMIT).
-#
-#   start            rebuild the chain from the lists (default)
-#   stop             remove the chain
-#   add <ip> [note]  block one address now and keep it across restarts (used by fail2ban)
-#   remove <ip>      lift one block from the lists and the live chain
-#   sync             regenerate the fail2ban and nginx exempt files from the exempt list
+# The ammit command line. Run "ammit help" for the commands.
+# The firewall side drops listed addresses on every port (chain AMMIT).
 #
 # Files, none of which belong in version control:
 #   /etc/ammit/exempt.list          addresses that are never slowed, banned or blocked
@@ -21,7 +16,6 @@ NGX_OUT=/etc/nginx/ammit-exempt.map
 CHAIN=AMMIT
 LOCK=/run/ammit.lock
 IPT="iptables -w 5"
-mkdir -p /etc/ammit
 
 valid() { [[ "$1" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$ ]]; }
 entries() { [ -f "$1" ] && awk '!/^[[:space:]]*#/ && NF {print $1}' "$1" || true; }
@@ -48,7 +42,37 @@ sys.exit(0 if any(target.version == n.version and target.overlaps(n) for n in ne
 PY
 }
 
-cmd="${1:-start}"
+usage() {
+  cat <<'USAGE'
+ammit: weigh traffic, block what fails, report what happened
+
+Report (reads only):
+  ammit digest [options]      what happened: requests, refusals, bans, drops
+  ammit digest --bans         every ban ever made
+  ammit digest --blocked      addresses dropped now, with packet counts
+  ammit digest --help         every digest option
+
+Block and unblock:
+  ammit add <address> [note]  drop an address on every port, now and after restarts
+  ammit remove <address>      lift a block
+
+Firewall chain:
+  ammit start                 rebuild the chain from the lists
+  ammit stop                  remove the chain
+  ammit sync                  regenerate the fail2ban and nginx exempt files
+
+  ammit help                  this text
+USAGE
+}
+
+cmd="${1:-help}"
+case "$cmd" in
+help|-h|--help) usage; exit 0;;
+digest) shift; exec "$(dirname "$(readlink -f "$0")")/ammit-digest" "$@";;
+start|stop|add|remove|sync) ;;
+*) echo "ammit: unknown command: $cmd" >&2; usage >&2; exit 1;;
+esac
+mkdir -p /etc/ammit
 exec 9>"$LOCK"; flock 9
 
 case "$cmd" in
@@ -80,7 +104,6 @@ sync)
   echo "now run: fail2ban-client reload && nginx -t && systemctl reload nginx && systemctl restart ammit"
   exit 0;;
 start|stop) ;;
-*) echo "usage: ammit [start|stop|add <ip> [note]|remove <ip>|sync]" >&2; exit 1;;
 esac
 
 for h in $(hooks); do while $IPT -D "$h" -j $CHAIN 2>/dev/null; do :; done; done

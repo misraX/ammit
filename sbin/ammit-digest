@@ -3,12 +3,12 @@
 
 Reads nginx access logs and the fail2ban log. Standard library only.
 
-  ammit-digest --dry-run            print the message, send nothing
-  ammit-digest --hours 24           post the last 24 hours to Slack
-  ammit-digest --since 30m          last 30 minutes (units: s, m, h, d, w), or --since all
-  ammit-digest --from "2026-12-13 15:00" --to "2026-12-14 03:00"   exact window, UTC
-  ammit-digest --bans               print the permanent ban ledger, send nothing
-  ammit-digest --blocked            print the firewall blocklist with dropped-packet counts
+  ammit digest --dry-run            print the message, send nothing
+  ammit digest --hours 24           post the last 24 hours to Slack
+  ammit digest --since 30m          last 30 minutes (units: s, m, h, d, w), or --since all
+  ammit digest --from "2026-12-13 15:00" --to "2026-12-14 03:00"   exact window, UTC
+  ammit digest --bans               print the permanent ban ledger, send nothing
+  ammit digest --blocked            print the firewall blocklist with dropped-packet counts
 
 Verbosity (works with or without --dry-run):
   (none)  totals, new bans, top 5 addresses per category, top 5 server errors
@@ -410,7 +410,7 @@ def webhook():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Security digest from nginx and fail2ban logs.")
+    ap = argparse.ArgumentParser(prog="ammit digest", description="Security digest from nginx and fail2ban logs.")
     ap.add_argument("--hours", type=int, default=24, help="how far back to look (default 24)")
     ap.add_argument("--since", help="how far back, with a unit: 90s, 30m, 6h, 7d, 2w, or all")
     ap.add_argument("--from", dest="start", help="window start, UTC: YYYY-MM-DD HH:MM[:SS]")

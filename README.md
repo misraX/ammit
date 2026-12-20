@@ -10,11 +10,12 @@ In the Egyptian hall of judgment a heart is weighed against a feather. A heart t
 
 ammit does the same to traffic. It sits in front of anything served through nginx and weighs each source by what it asks for and how often it is refused. A source that fails is banned by fail2ban, and every ban becomes a permanent drop on every port. Then it tells you what happened.
 
+- **One command.** `ammit` blocks, unblocks and reports. Run `ammit help`.
 - **Small.** Six ban rules, two scripts, plain regex. You can read all of it in fifteen minutes.
 - **Nothing to trust.** Stock nginx, fail2ban, iptables and python3. No agent, no cloud service, no telemetry.
 - **Your network stays out of your repository.** Rules hold no addresses. Those live in files on the host that are never committed.
 
-**Contents:** [How it works](#how-it-works) · [System diagram](#system-diagram) · [Does it work?](#does-it-work) · [What it replaces](#what-it-replaces) · [Install](#install) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
+**Contents:** [How it works](#how-it-works) · [System diagram](#system-diagram) · [Does it work?](#does-it-work) · [What it replaces](#what-it-replaces) · [Install](#install) · [The CLI](#the-cli) · [The digest](#the-digest) · [Ban rules](#ban-rules) · [Your addresses](#your-addresses) · [What gets past it](#what-gets-past-it)
 
 ## How it works
 
@@ -45,7 +46,7 @@ The blocking is done by the Linux kernel. Everything else only tells the kernel 
 | --- | --- | --- |
 | `ammit.service` | oneshot, enabled at boot | Runs `ammit start`, which rebuilds the `AMMIT` chain from the files in `/etc/ammit`. Stopping it removes the chain |
 | `ammit-digest.timer` | timer | Starts `ammit-digest.service` once a day |
-| `ammit-digest.service` | oneshot | Runs `ammit-digest --hours 24` and posts the result |
+| `ammit-digest.service` | oneshot | Runs `ammit digest --hours 24` and posts the result |
 | `fail2ban.service` | yours, already installed | Reads the access log, applies the ban rules, calls the two ammit actions on a ban |
 | `nginx.service` | yours, already installed | Applies the denylist and rate limits, writes the access log |
 
@@ -125,12 +126,29 @@ The filters expect the nginx combined log format at the start of each line. Extr
 
 To undo: `ammit remove <address>` lifts one block. `systemctl disable --now ammit` removes the firewall chain entirely.
 
+## The CLI
+
+Everything is one command, `ammit`. Run it with no arguments, or as `ammit help`, to see this list on the host.
+
+| Command | Does | Changes the host |
+| --- | --- | --- |
+| `ammit digest` | Reports what happened: requests, refusals, bans and drops | No, with `--dry-run` |
+| `ammit digest --bans` | Lists every ban ever made | No |
+| `ammit digest --blocked` | Lists the addresses dropped now, with packet counts | No |
+| `ammit add <address> "<reason>"` | Drops an address on every port, now and after restarts | Yes |
+| `ammit remove <address>` | Lifts a block | Yes |
+| `ammit start` | Rebuilds the firewall chain from the lists | Yes |
+| `ammit stop` | Removes the firewall chain | Yes |
+| `ammit sync` | Regenerates the fail2ban and nginx exempt files from the exempt list | Yes |
+
+fail2ban calls `ammit add` on every ban, and systemd calls `ammit start` at boot and `ammit digest` once a day. You use the same commands they do.
+
 ## The digest
 
-One command tells you what happened to the host and what ammit did about it.
+`ammit digest` tells you what happened to the host and what ammit did about it.
 
 ```
-$ ammit-digest --dry-run --since 24h
+$ ammit digest --dry-run --since 24h
 
 *Security digest: web-01*
 Last 24h, to 20 Dec 10:12:07 UTC
@@ -151,11 +169,11 @@ Sample output with documentation addresses.
 
 | Command | Answers |
 | --- | --- |
-| `ammit-digest --dry-run --since 24h` | What happened in the last day? |
-| `ammit-digest --dry-run --since 7d -vv` | The same for a week, with a timeline. `-v` to `-vvvv` add detail |
-| `ammit-digest --bans` | Who has ever been caught? |
-| `ammit-digest --blocked` | Who is locked out now, and are they still trying? |
-| `ammit-digest --hours 24` | Post the digest to Slack |
+| `ammit digest --dry-run --since 24h` | What happened in the last day? |
+| `ammit digest --dry-run --since 7d -vv` | The same for a week, with a timeline. `-v` to `-vvvv` add detail |
+| `ammit digest --bans` | Who has ever been caught? |
+| `ammit digest --blocked` | Who is locked out now, and are they still trying? |
+| `ammit digest --hours 24` | Post the digest to Slack |
 | `ammit add <address> "<reason>"` | Block a source now, on every port |
 
 With `--dry-run` nothing leaves the host. Detail levels, time windows and more sample output are in [docs/digest.md](docs/digest.md).

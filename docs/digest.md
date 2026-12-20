@@ -3,7 +3,7 @@
 One command answers the question you actually have: what happened to this host, and what did the scale do about it?
 
 ```
-$ ammit-digest --dry-run --since 24h
+$ ammit digest --dry-run --since 24h
 ```
 
 ```
@@ -51,10 +51,10 @@ The line to read first is the last one in the summary. Packets dropped at the fi
 ## Pick the window
 
 ```
-ammit-digest --dry-run --since 30m                 # the last half hour, minute by minute
-ammit-digest --dry-run --since 7d -vv              # a week, hour by hour
-ammit-digest --dry-run --since all                 # everything still on disk, rotated logs included
-ammit-digest --dry-run --from "2026-01-01 22:00" --to "2026-01-02 03:00"   # one incident, UTC
+ammit digest --dry-run --since 30m                 # the last half hour, minute by minute
+ammit digest --dry-run --since 7d -vv              # a week, hour by hour
+ammit digest --dry-run --since all                 # everything still on disk, rotated logs included
+ammit digest --dry-run --from "2026-01-01 22:00" --to "2026-01-02 03:00"   # one incident, UTC
 ```
 
 ## Three questions, three commands
@@ -62,7 +62,7 @@ ammit-digest --dry-run --from "2026-01-01 22:00" --to "2026-01-02 03:00"   # one
 **Who has ever been caught?** The ledger is never rotated, so the answer survives log rotation and restarts.
 
 ```
-$ ammit-digest --bans
+$ ammit digest --bans
 time (UTC)            jail                  address          ban  failures
 2026-12-19T22:44:50Z  nginx-scanner         203.0.113.173    24h  10
 2026-12-20T06:13:17Z  nginx-bad-agent       198.51.100.234   24h  1
@@ -71,7 +71,7 @@ time (UTC)            jail                  address          ban  failures
 **Who is locked out right now, and are they still trying?**
 
 ```
-$ ammit-digest --blocked
+$ ammit digest --blocked
 address               packets dropped      bytes  note
 203.0.113.173                      14        728  nginx-scanner, 2026-12-19T22:44:50Z
 198.51.100.234                    395      58380  nginx-bad-agent, 2026-12-20T06:13:17Z
@@ -95,7 +95,7 @@ Sixty-three requests in five days, one an hour. That is a scanner pacing itself 
 Put `SLACK_WEBHOOK_URL=...` in `/etc/ammit/report.env` (mode 600), then:
 
 ```
-ammit-digest --hours 24                     # post now
+ammit digest --hours 24                     # post now
 systemctl enable --now ammit-digest.timer   # post every day
 ```
 

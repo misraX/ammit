@@ -4,4 +4,4 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/ammit-digest --hours 24
+ExecStart=/usr/local/sbin/ammit digest --hours 24
