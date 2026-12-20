@@ -20,45 +20,9 @@ ammit does the same to traffic. It sits in front of anything served through ngin
 
 A request is weighed four times before it reaches your app. Whatever nginx refuses is written to the access log, the ban rules count it, and a source that reaches a threshold is banned for a while and blocked for good.
 
-```mermaid
----
-config:
-  look: handDrawn
----
-flowchart LR
-    IN(["Traffic"]):::pass
-    subgraph FW["Firewall"]
-        A{{"1 · Permanent<br/>blocklist"}}:::gold
-        B{{"2 · Temporary<br/>ban"}}:::gold
-    end
-    subgraph NG["nginx"]
-        C{{"3 · Denylist"}}:::gold
-        D{{"4 · Rate limit"}}:::gold
-    end
-    APP(["Your app"]):::pass
-    A1["Dropped<br/>every port"]:::drop
-    B1["Refused<br/>80 and 443"]:::drop
-    C1["403"]:::drop
-    D1["429"]:::drop
-    LOG[("Access log")]:::store
-    RULES["Ban rules<br/>regex · count · window"]:::gold
-
-    IN --> A --> B --> C --> D --> APP
-    A -.-> A1
-    B -.-> B1
-    C -.-> C1
-    D -.-> D1
-    NG --> LOG --> RULES
-    RULES ==>|"ban, 1 to 24 hours"| B
-    RULES ==>|"block, for good"| A
-    style FW fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
-    style NG fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
-    classDef gold fill:#1f1a12,stroke:#d4a017,stroke-width:2px,color:#f5d76e
-    classDef drop fill:#3b0d0d,stroke:#ef4444,stroke-width:2px,color:#fecaca
-    classDef pass fill:#0f2e1d,stroke:#22c55e,stroke-width:2px,color:#bbf7d0
-    classDef store fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#e2e8f0
-    linkStyle default stroke:#d4a017,stroke-width:2px
-```
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="Traffic passes four checks: permanent blocklist, temporary ban, nginx denylist and rate limit. Refusals go to the access log, the ban rules count them, and a ban feeds the first two checks." width="100%">
+</p>
 
 Exempt sources skip every check. The permanent blocklist is the firewall chain `AMMIT`, hooked first in `INPUT` and in `DOCKER-USER`, so it also covers ports published by containers.
 
@@ -66,67 +30,9 @@ Exempt sources skip every check. The permanent blocklist is the firewall chain `
 
 Three systemd units, two commands and a handful of files. Nothing else runs.
 
-```mermaid
----
-config:
-  look: handDrawn
----
-flowchart TB
-    subgraph SD["systemd"]
-        U1["ammit.service<br/>once at boot"]:::gold
-        U2["ammit-digest.timer<br/>daily"]:::gold
-        U3["fail2ban.service"]:::store
-        U4["nginx.service"]:::store
-    end
-    subgraph CMD["Commands"]
-        C1["ammit<br/>start · stop · add · remove · sync"]:::gold
-        C2["ammit-digest"]:::gold
-    end
-    subgraph F2B["fail2ban"]
-        J["Ban rules<br/>jail.d · filter.d"]:::gold
-        A1["Action<br/>ammit-block"]:::gold
-        A2["Action<br/>ammit-ledger"]:::gold
-    end
-    subgraph ETC["Files"]
-        F1[("exempt.list")]:::store
-        F2[("blocklist.conf<br/>blocklist-auto.conf")]:::store
-        LOG[("nginx access log")]:::store
-        LED[("Ban ledger")]:::store
-    end
-    subgraph K["Kernel packet filter"]
-        CH["Chain AMMIT<br/>every port"]:::drop
-        FB["Chains f2b-*<br/>80 and 443"]:::drop
-    end
-    SYNC["fail2ban ignore list<br/>nginx exempt map"]:::store
-    OUT(["Terminal or Slack"]):::pass
-
-    U1 --> C1
-    U2 --> C2
-    U3 --> J
-    U4 --> LOG
-    LOG --> J
-    J -->|"temporary ban"| FB
-    J --> A1 -->|"ammit add"| C1
-    J --> A2 --> LED
-    F1 --> C1
-    C1 <--> F2
-    C1 ==>|"builds"| CH
-    C1 -->|"sync"| SYNC
-    LOG --> C2
-    LED --> C2
-    CH -.->|"packet counters"| C2
-    C2 --> OUT
-    style SD fill:transparent,stroke:#94a3b8,stroke-dasharray:6 4
-    style CMD fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
-    style F2B fill:transparent,stroke:#d4a017,stroke-dasharray:6 4
-    style ETC fill:transparent,stroke:#94a3b8,stroke-dasharray:6 4
-    style K fill:transparent,stroke:#ef4444,stroke-dasharray:6 4
-    classDef gold fill:#1f1a12,stroke:#d4a017,stroke-width:2px,color:#f5d76e
-    classDef drop fill:#3b0d0d,stroke:#ef4444,stroke-width:2px,color:#fecaca
-    classDef pass fill:#0f2e1d,stroke:#22c55e,stroke-width:2px,color:#bbf7d0
-    classDef store fill:#1e293b,stroke:#94a3b8,stroke-width:2px,color:#e2e8f0
-    linkStyle default stroke:#d4a017,stroke-width:2px
-```
+<p align="center">
+  <img src="assets/system.svg" alt="The systemd units, the commands and rules they run, and the files and firewall chain they keep. The digest reads the chain counters, the ban ledger and the access log." width="100%">
+</p>
 
 | Unit | Type | Does |
 | --- | --- | --- |
