@@ -128,6 +128,13 @@ Three things to do before you rely on it:
    ```
 3. **Wire nginx.** In each server block add `if ($blocked_ip) { return 403; }`, and add the `limit_req` lines from `nginx/ammit.conf` where they apply.
 
+Then check that the rules are reading the log and that the chain is in place. A rule can start cleanly and still read nothing:
+
+```
+fail2ban-client get nginx-scanner logpath    # must list your access log, not "No file is currently monitored"
+iptables -S INPUT 1                          # must print: -A INPUT -j AMMIT
+```
+
 The filters expect the nginx combined log format at the start of each line. Extra fields after the user agent are fine.
 
 To undo: `ammit remove <address>` lifts one block. `systemctl disable --now ammit` removes the firewall chain entirely.

@@ -22,6 +22,17 @@ entries() { [ -f "$1" ] && awk '!/^[[:space:]]*#/ && NF {print $1}' "$1" || true
 esc() { printf '%s' "$1" | sed 's/[.\/]/\\&/g'; }
 listed() { grep -qE "^$(esc "$1")([[:space:]]|\$)" "$LIST" "$AUTO" 2>/dev/null; }
 hooks() { echo INPUT; $IPT -S DOCKER-USER >/dev/null 2>&1 && echo DOCKER-USER || true; }
+# keep the chain as the first rule of every hook. fail2ban inserts its own
+# chains at the top when it makes its first ban after a restart.
+first() {
+  $IPT -S $CHAIN >/dev/null 2>&1 || return 0
+  local h
+  for h in $(hooks); do
+    [ "$($IPT -S "$h" 1 2>/dev/null)" = "-A $h -j $CHAIN" ] && continue
+    while $IPT -D "$h" -j $CHAIN 2>/dev/null; do :; done
+    $IPT -I "$h" 1 -j $CHAIN
+  done
+}
 # true when the address falls inside loopback or any exempt entry
 exempt() {
   python3 - "$1" "$EXEMPT" <<'PY'
@@ -80,6 +91,7 @@ add)
   ip="${2:-}"; note="${3:-added by hand}"
   valid "$ip" || { echo "invalid address: $ip" >&2; exit 1; }
   if exempt "$ip"; then echo "refusing exempt address: $ip" >&2; exit 1; fi
+  first
   if listed "$ip"; then exit 0; fi
   touch "$AUTO"
   printf '%-18s # %s, %s\n' "$ip" "$note" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$AUTO"
